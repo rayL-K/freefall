@@ -1,12 +1,10 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Effects;
 using System.Windows.Shapes;
 using Freefall.App.Controls;
 using Freefall.App.Services;
@@ -14,6 +12,7 @@ using Freefall.App.Theme;
 using Freefall.App.ViewModels;
 using Freefall.Client;
 using Freefall.Core;
+using Freefall.Core.Localization;
 using InputMode = Freefall.Core.InputMode;
 using WpfColor = System.Windows.Media.Color;
 using WpfShapes = System.Windows.Shapes;
@@ -45,6 +44,13 @@ public partial class SettingsWindow : Window
         InitializeComponent();
         _state.PropertyChanged += OnStateChanged;
         _state.StateChanged += Render;
+        Loc.LanguageChanged += Render;
+        Closed += (_, _) =>
+        {
+            _state.PropertyChanged -= OnStateChanged;
+            _state.StateChanged -= Render;
+            Loc.LanguageChanged -= Render;
+        };
         Render();
     }
 
@@ -56,10 +62,22 @@ public partial class SettingsWindow : Window
         Render();
     }
 
+    private static string PaneTitle(SettingsPane pane) => pane switch
+    {
+        SettingsPane.General => Loc.T("Settings.Pane.General"),
+        SettingsPane.Voice => Loc.T("Settings.Pane.Voice"),
+        SettingsPane.Models => Loc.T("Settings.Pane.Models"),
+        SettingsPane.Safety => Loc.T("Settings.Pane.Safety"),
+        SettingsPane.Shortcuts => Loc.T("Settings.Pane.Shortcuts"),
+        SettingsPane.Privacy => Loc.T("Settings.Pane.Privacy"),
+        SettingsPane.About => Loc.T("Settings.Pane.About"),
+        _ => pane.ToString(),
+    };
+
     private void Render()
     {
         RenderSidebar();
-        PaneTitleText.Text = _activePane.ToString();
+        PaneTitleText.Text = PaneTitle(_activePane);
         DetailStack.Children.Clear();
 
         switch (_activePane)
@@ -91,17 +109,18 @@ public partial class SettingsWindow : Window
     private void RenderSidebar()
     {
         SidebarPanel.Children.Clear();
-        var items = new (SettingsPane Pane, string Title, WpfColor BadgeColor, string IconData)[]
+        var items = new (SettingsPane Pane, WpfColor BadgeColor, string IconData)[]
         {
-            (SettingsPane.General, "General", WpfColor.FromRgb(0x73, 0x7A, 0x87), "M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"),
-            (SettingsPane.Voice, "Voice", WpfColor.FromRgb(0xFF, 0x62, 0x33), "M12,14A3,3 0 0,0 15,11V5A3,3 0 0,0 12,2A3,3 0 0,0 9,5V11A3,3 0 0,0 12,14M19,11C19,14.53 16.39,17.44 13,17.93V21H11V17.93C7.61,17.44 5,14.53 5,11H7A5,5 0 0,0 12,16A5,5 0 0,0 17,11H19Z"),
-            (SettingsPane.Models, "Models", WpfColor.FromRgb(0x5E, 0x9B, 0xFF), "M6,6H18V18H6V6M9,9V15H15V9H9Z"),
-            (SettingsPane.Safety, "Safety", WpfColor.FromRgb(0xF2, 0xA6, 0x00), "M12,2L4,5V11C4,16.55 7.41,21.74 12,23C16.59,21.74 20,16.55 20,11V5L12,2Z"),
-            (SettingsPane.Shortcuts, "Shortcuts", WpfColor.FromRgb(0x73, 0x7A, 0x87), "M7,5A2,2 0 0,0 5,7V9H9V7A2,2 0 0,0 7,5M17,5A2,2 0 0,0 15,7V9H19V7A2,2 0 0,0 17,5M9,9H15V15H9V9M5,15V17A2,2 0 0,0 7,19A2,2 0 0,0 9,17V15H5M15,15V17A2,2 0 0,0 17,19A2,2 0 0,0 19,17V15H15Z"),
-            (SettingsPane.Privacy, "Privacy", WpfColor.FromRgb(0x1F, 0xA9, 0x71), "M12,17A2,2 0 0,0 14,15C14,13.89 13.1,13 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17M18,8H17V6A5,5 0 0,0 7,6V8H6A2,2 0 0,0 4,10V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V10A2,2 0 0,0 18,8M8.9,8V6A3.1,3.1 0 0,1 15.1,6V8H8.9Z"),
-            (SettingsPane.About, "About", WpfColor.FromRgb(0x73, 0x7A, 0x87), "M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M11,17H13V11H11V17Z"),
+            (SettingsPane.General, WpfColor.FromRgb(0x73, 0x7A, 0x87), "M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"),
+            (SettingsPane.Voice, WpfColor.FromRgb(0xFF, 0x62, 0x33), "M12,14A3,3 0 0,0 15,11V5A3,3 0 0,0 12,2A3,3 0 0,0 9,5V11A3,3 0 0,0 12,14M19,11C19,14.53 16.39,17.44 13,17.93V21H11V17.93C7.61,17.44 5,14.53 5,11H7A5,5 0 0,0 12,16A5,5 0 0,0 17,11H19Z"),
+            (SettingsPane.Models, WpfColor.FromRgb(0x5E, 0x9B, 0xFF), "M6,6H18V18H6V6M9,9V15H15V9H9Z"),
+            (SettingsPane.Safety, WpfColor.FromRgb(0xF2, 0xA6, 0x00), "M12,2L4,5V11C4,16.55 7.41,21.74 12,23C16.59,21.74 20,16.55 20,11V5L12,2Z"),
+            (SettingsPane.Shortcuts, WpfColor.FromRgb(0x73, 0x7A, 0x87), "M7,5A2,2 0 0,0 5,7V9H9V7A2,2 0 0,0 7,5M17,5A2,2 0 0,0 15,7V9H19V7A2,2 0 0,0 17,5M9,9H15V15H9V9M5,15V17A2,2 0 0,0 7,19A2,2 0 0,0 9,17V15H5M15,15V17A2,2 0 0,0 17,19A2,2 0 0,0 19,17V15H15Z"),
+            (SettingsPane.Privacy, WpfColor.FromRgb(0x1F, 0xA9, 0x71), "M12,17A2,2 0 0,0 14,15C14,13.89 13.1,13 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17M18,8H17V6A5,5 0 0,0 7,6V8H6A2,2 0 0,0 4,10V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V10A2,2 0 0,0 18,8M8.9,8V6A3.1,3.1 0 0,1 15.1,6V8H8.9Z"),
+            (SettingsPane.About, WpfColor.FromRgb(0x73, 0x7A, 0x87), "M11,9H13V7H11M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M11,17H13V11H11V17Z"),
         };
 
+        var font = new System.Windows.Media.FontFamily(Loc.UiFontFamilyName);
         foreach (var item in items)
         {
             var selected = item.Pane == _activePane;
@@ -129,7 +148,8 @@ public partial class SettingsWindow : Window
             });
             row.Children.Add(new TextBlock
             {
-                Text = item.Title,
+                Text = PaneTitle(item.Pane),
+                FontFamily = font,
                 FontSize = 13,
                 FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal,
                 Foreground = selected
@@ -160,11 +180,18 @@ public partial class SettingsWindow : Window
 
     private void RenderGeneral()
     {
-        AddGroupHeader("Behaviour");
+        AddGroupHeader(Loc.T("Settings.Group.Behaviour"));
         var rows = new List<UIElement>();
+        var font = new System.Windows.Media.FontFamily(Loc.UiFontFamilyName);
 
         // Input mode segments
-        var segTrack = new Border { CornerRadius = new CornerRadius(8), Padding = new Thickness(2), Background = ThemeManager.ResourceBrush("BrushSurface", System.Windows.Media.Colors.White), Width = 250 };
+        var segTrack = new Border
+        {
+            CornerRadius = new CornerRadius(8),
+            Padding = new Thickness(2),
+            Background = ThemeManager.ResourceBrush("BrushSurface", System.Windows.Media.Colors.White),
+            Width = 264,
+        };
         var segGrid = new Grid();
         for (var i = 0; i < 3; i++) segGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
@@ -178,7 +205,8 @@ public partial class SettingsWindow : Window
                 Background = selected ? ThemeManager.ResourceBrush("BrushCanopySoft", WpfColor.FromArgb(30, 0xFF, 0x62, 0x33)) : System.Windows.Media.Brushes.Transparent,
                 Child = new TextBlock
                 {
-                    Text = m.Title(),
+                    Text = LocalizationCatalog.ModeTitle(Loc.Current, m),
+                    FontFamily = font,
                     FontSize = 11.5,
                     FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal,
                     Foreground = disabled
@@ -199,11 +227,11 @@ public partial class SettingsWindow : Window
         AddSeg(1, InputMode.Background, false);
         AddSeg(2, InputMode.Drive, !_state.DriveConsent);
         segTrack.Child = segGrid;
-        rows.Add(MakeRow("Input mode", null, segTrack));
+        rows.Add(MakeRow(Loc.T("Settings.InputMode"), null, segTrack));
 
         // Speed slider
         var sliderPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        sliderPanel.Children.Add(Caption("Careful"));
+        sliderPanel.Children.Add(Caption(Loc.T("Settings.SpeedCareful")));
         var slider = new Slider
         {
             Minimum = 0,
@@ -217,25 +245,48 @@ public partial class SettingsWindow : Window
         };
         slider.ValueChanged += (_, e) => _state.Speed = e.NewValue;
         sliderPanel.Children.Add(slider);
-        sliderPanel.Children.Add(Caption("Fast"));
-        rows.Add(MakeRow("Speed", "Careful waits for the screen to settle after every step.", sliderPanel));
+        sliderPanel.Children.Add(Caption(Loc.T("Settings.SpeedFast")));
+        rows.Add(MakeRow(Loc.T("Settings.Speed"), Loc.T("Settings.SpeedSub"), sliderPanel));
 
-        rows.Add(MakeToggleRow("Show the buddy", null, _state.ShowBuddy, v => _state.ShowBuddy = v));
-        rows.Add(MakeToggleRow("Follow my cursor when idle", null, _state.FollowCursor, v => _state.FollowCursor = v));
+        rows.Add(MakeToggleRow(Loc.T("Settings.ShowBuddy"), null, _state.ShowBuddy, v => _state.ShowBuddy = v));
+        rows.Add(MakeToggleRow(Loc.T("Settings.FollowCursor"), null, _state.FollowCursor, v => _state.FollowCursor = v));
 
-        var themeBox = new ComboBox { Width = 130, Height = 26 };
-        themeBox.Items.Add("System");
-        themeBox.Items.Add("Light");
-        themeBox.Items.Add("Dark");
-        themeBox.SelectedItem = _state.ThemeModeSetting.ToString();
+        var themeOptions = new ComboOption<AppThemeMode>[]
+        {
+            new(AppThemeMode.System, Loc.T("Theme.System")),
+            new(AppThemeMode.Light, Loc.T("Theme.Light")),
+            new(AppThemeMode.Dark, Loc.T("Theme.Dark")),
+        };
+        var themeBox = new ComboBox { Width = 140, Height = 26, FontFamily = font };
+        foreach (var opt in themeOptions) themeBox.Items.Add(opt);
+        themeBox.SelectedItem = themeOptions.FirstOrDefault(o => o.Value == _state.ThemeModeSetting) ?? themeOptions[0];
         themeBox.SelectionChanged += (_, _) =>
         {
-            if (themeBox.SelectedItem is string ts)
+            if (themeBox.SelectedItem is ComboOption<AppThemeMode> opt && opt.Value != _state.ThemeModeSetting)
             {
-                _state.ThemeModeSetting = SettingsStore.ParseTheme(ts);
+                _state.ThemeModeSetting = opt.Value;
             }
         };
-        rows.Add(MakeRow("Appearance", null, themeBox));
+        rows.Add(MakeRow(Loc.T("Settings.Appearance"), null, themeBox));
+
+        var langOptions = new ComboOption<AppLanguage>[]
+        {
+            new(AppLanguage.System, Loc.T("Lang.System")),
+            new(AppLanguage.ZhHans, Loc.T("Lang.ZhHans")),
+            new(AppLanguage.ZhHant, Loc.T("Lang.ZhHant")),
+            new(AppLanguage.En, Loc.T("Lang.En")),
+        };
+        var langBox = new ComboBox { Width = 140, Height = 26, FontFamily = font };
+        foreach (var opt in langOptions) langBox.Items.Add(opt);
+        langBox.SelectedItem = langOptions.FirstOrDefault(o => o.Value == _state.LanguageSetting) ?? langOptions[0];
+        langBox.SelectionChanged += (_, _) =>
+        {
+            if (langBox.SelectedItem is ComboOption<AppLanguage> opt && opt.Value != _state.LanguageSetting)
+            {
+                _state.LanguageSetting = opt.Value;
+            }
+        };
+        rows.Add(MakeRow(Loc.T("Settings.Language"), null, langBox));
         AddCard(rows);
 
         AddSafetyGroup();
@@ -246,16 +297,17 @@ public partial class SettingsWindow : Window
 
     private void AddSafetyGroup()
     {
-        AddGroupHeader("Safety");
+        AddGroupHeader(Loc.T("Settings.Group.Safety"));
+        var font = new System.Windows.Media.FontFamily(Loc.UiFontFamilyName);
         var rows = new List<UIElement>();
-        rows.Add(MakeToggleRow("Confirm before sending, deleting or paying", null, _state.ConfirmRisky, v => _state.ConfirmRisky = v));
+        rows.Add(MakeToggleRow(Loc.T("Settings.ConfirmRisky"), null, _state.ConfirmRisky, v => _state.ConfirmRisky = v));
 
         var stepPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         var minus = MiniStepButton("-", () => _state.Countdown -= 1);
         var val = new TextBlock
         {
-            Text = $"{_state.Countdown} s",
-            FontFamily = new System.Windows.Media.FontFamily("Cascadia Mono, Consolas"),
+            Text = Loc.F("Unit.Sec", _state.Countdown),
+            FontFamily = font,
             FontSize = 12,
             Foreground = ThemeManager.ResourceBrush("BrushInk2", WpfColor.FromRgb(0x5A, 0x60, 0x6C)),
             Margin = new Thickness(10, 0, 10, 0),
@@ -265,10 +317,17 @@ public partial class SettingsWindow : Window
         stepPanel.Children.Add(minus);
         stepPanel.Children.Add(val);
         stepPanel.Children.Add(plus);
-        rows.Add(MakeRow("Countdown", null, stepPanel));
+        rows.Add(MakeRow(Loc.T("Settings.Countdown"), null, stepPanel));
 
-        rows.Add(MakeToggleRow("Allow Drive mode", "Drive uses your real mouse and keyboard. Press Esc twice to stop.", _state.DriveConsent, v => _state.DriveConsent = v));
-        rows.Add(MakeRow("Stop", null, new TextBlock { Text = "Esc twice, always on", FontSize = 12.5, Foreground = ThemeManager.ResourceBrush("BrushInk2", WpfColor.FromRgb(0x5A, 0x60, 0x6C)), VerticalAlignment = VerticalAlignment.Center }));
+        rows.Add(MakeToggleRow(Loc.T("Settings.AllowDrive"), Loc.T("Settings.AllowDriveSub"), _state.DriveConsent, v => _state.DriveConsent = v));
+        rows.Add(MakeRow(Loc.T("Settings.StopLabel"), null, new TextBlock
+        {
+            Text = Loc.T("Settings.StopValue"),
+            FontFamily = font,
+            FontSize = 12.5,
+            Foreground = ThemeManager.ResourceBrush("BrushInk2", WpfColor.FromRgb(0x5A, 0x60, 0x6C)),
+            VerticalAlignment = VerticalAlignment.Center,
+        }));
         AddCard(rows);
     }
 
@@ -276,7 +335,8 @@ public partial class SettingsWindow : Window
     {
         AddBrainGroup();
 
-        AddGroupHeader("API keys");
+        AddGroupHeader(Loc.T("Settings.Group.ApiKeys"));
+        var font = new System.Windows.Media.FontFamily(Loc.UiFontFamilyName);
         var rows = new List<UIElement>();
         var picker = new ComboBox { Width = 220, Height = 28 };
         foreach (var acc in BrainLaunch.KeyAccounts) picker.Items.Add(acc);
@@ -290,20 +350,20 @@ public partial class SettingsWindow : Window
                 Render();
             }
         };
-        rows.Add(MakeRow("Key", null, picker));
+        rows.Add(MakeRow(Loc.T("Settings.ApiKeyLabel"), null, picker));
 
         if (CredentialStore.Has(_selectedKeyAccount) && !_replacingKey)
         {
-            var rep = new System.Windows.Controls.Button { Content = "Replace", Cursor = System.Windows.Input.Cursors.Hand };
+            var rep = new System.Windows.Controls.Button { Content = Loc.T("Common.Replace"), Cursor = System.Windows.Input.Cursors.Hand };
             OnboardingWindow.ApplySecondaryStyle(rep);
             rep.Click += (_, _) => { _replacingKey = true; Render(); };
-            rows.Add(MakeRow("Saved in Credential Manager", null, rep));
+            rows.Add(MakeRow(Loc.T("Settings.KeySavedRow"), null, rep));
         }
         else
         {
             var panel = new StackPanel { Orientation = Orientation.Horizontal };
             var pwd = new PasswordBox { Width = 190, Height = 28, Padding = new Thickness(6, 3, 6, 3), Margin = new Thickness(0, 0, 8, 0) };
-            var save = new System.Windows.Controls.Button { Content = "Save", Cursor = System.Windows.Input.Cursors.Hand };
+            var save = new System.Windows.Controls.Button { Content = Loc.T("Common.Save"), Cursor = System.Windows.Input.Cursors.Hand };
             OnboardingWindow.ApplyPrimaryStyle(save);
             save.Click += (_, _) =>
             {
@@ -318,12 +378,13 @@ public partial class SettingsWindow : Window
             };
             panel.Children.Add(pwd);
             panel.Children.Add(save);
-            rows.Add(MakeRow("Paste the key", null, panel));
+            rows.Add(MakeRow(Loc.T("Settings.KeyPasteRow"), null, panel));
         }
 
         rows.Add(new TextBlock
         {
-            Text = "Keys stay in Windows Credential Manager. Freefall hands them to the brain it starts on this PC; they are never written to files.",
+            Text = Loc.T("Settings.KeySecurityNote"),
+            FontFamily = font,
             FontSize = 11.5,
             Foreground = ThemeManager.ResourceBrush("BrushInk2", WpfColor.FromRgb(0x5A, 0x60, 0x6C)),
             TextWrapping = TextWrapping.Wrap,
@@ -334,7 +395,8 @@ public partial class SettingsWindow : Window
 
     private void AddBrainGroup()
     {
-        AddGroupHeader("Brain");
+        AddGroupHeader(Loc.T("Settings.Group.Brain"));
+        var font = new System.Windows.Media.FontFamily(Loc.UiFontFamilyName);
         var rows = new List<UIElement>();
 
         var urlRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -349,7 +411,7 @@ public partial class SettingsWindow : Window
         var urlBox = new TextBox
         {
             Text = _state.BrainUrl,
-            Width = 220,
+            Width = 210,
             Height = 28,
             Padding = new Thickness(6, 3, 6, 3),
             FontFamily = new System.Windows.Media.FontFamily("Cascadia Mono, Consolas"),
@@ -361,23 +423,31 @@ public partial class SettingsWindow : Window
         urlRow.Children.Add(urlBox);
         if (_state.Status == ConnectionStatus.Unreachable)
         {
-            var retry = new System.Windows.Controls.Button { Content = "Retry", Margin = new Thickness(8, 0, 0, 0), Cursor = System.Windows.Input.Cursors.Hand };
+            var retry = new System.Windows.Controls.Button { Content = Loc.T("Common.Retry"), Margin = new Thickness(8, 0, 0, 0), Cursor = System.Windows.Input.Cursors.Hand };
             OnboardingWindow.ApplySecondaryStyle(retry);
             retry.Click += (_, _) => _state.Connect();
             urlRow.Children.Add(retry);
         }
-        rows.Add(MakeRow("Brain", _state.BrainNote, urlRow));
+        rows.Add(MakeRow(Loc.T("Settings.BrainUrl"), _state.BrainNote, urlRow));
 
         rows.Add(MakeToggleRow(
-            "Start the brain automatically",
-            "When nothing answers at a local brain URL, Freefall starts one with your model and keys.",
+            Loc.T("Settings.AutoStartBrain"),
+            Loc.T("Settings.AutoStartBrainSub"),
             _state.AutoStartBrain,
             v => _state.AutoStartBrain = v));
 
         var modelRow = new StackPanel { Orientation = Orientation.Horizontal };
-        var provCombo = new ComboBox { Width = 116, Height = 28, Margin = new Thickness(0, 0, 8, 0) };
-        foreach (var p in BrainLaunch.Providers) provCombo.Items.Add(p.Name);
-        provCombo.SelectedItem = BrainLaunch.Provider(_state.Provider).Name;
+        var provCombo = new ComboBox { Width = 124, Height = 28, Margin = new Thickness(0, 0, 8, 0), FontFamily = font };
+        var currentProvName = BrainLaunch.Provider(_state.Provider).Name;
+        ComboOption<string>? selectedProv = null;
+        foreach (var p in BrainLaunch.Providers)
+        {
+            var opt = new ComboOption<string>(p.Name, LocalizationCatalog.ProviderDisplayName(Loc.Current, p.Name));
+            provCombo.Items.Add(opt);
+            if (p.Name == currentProvName) selectedProv = opt;
+        }
+        provCombo.SelectedItem = selectedProv;
+
         var modBox = new TextBox
         {
             Text = _state.Model,
@@ -390,10 +460,10 @@ public partial class SettingsWindow : Window
         };
         provCombo.SelectionChanged += (_, _) =>
         {
-            if (provCombo.SelectedItem is string name && name != _state.Provider)
+            if (provCombo.SelectedItem is ComboOption<string> opt && opt.Value != _state.Provider)
             {
-                _state.Provider = name;
-                _state.Model = BrainLaunch.Provider(name).DefaultModel;
+                _state.Provider = opt.Value;
+                _state.Model = BrainLaunch.Provider(opt.Value).DefaultModel;
                 _state.BrainSettingsChanged();
             }
         };
@@ -401,21 +471,36 @@ public partial class SettingsWindow : Window
         modBox.LostFocus += (_, _) => { if (modBox.Text != _state.Model) { _state.Model = modBox.Text; _state.BrainSettingsChanged(); } };
         modelRow.Children.Add(provCombo);
         modelRow.Children.Add(modBox);
-        rows.Add(MakeRow("Provider and model", null, modelRow));
+        rows.Add(MakeRow(Loc.T("Settings.ProviderAndModel"), null, modelRow));
         AddCard(rows);
     }
 
     private void RenderVoice()
     {
-        AddGroupHeader("Voice");
+        AddGroupHeader(Loc.T("Settings.Group.Voice"));
+        var font = new System.Windows.Media.FontFamily(Loc.UiFontFamilyName);
         AddCard([
-            MakeRow("Microphone", null, new TextBlock { Text = MicStreamer.HasMicrophone ? "System default (ready)" : "No input device found", FontSize = 12.5, Foreground = ThemeManager.ResourceBrush("BrushInk2", WpfColor.FromRgb(0x5A, 0x60, 0x6C)) }),
-            MakeRow("Format", null, new TextBlock { Text = "24 kHz mono, 40 ms chunks", FontFamily = new System.Windows.Media.FontFamily("Cascadia Mono, Consolas"), FontSize = 11.5, Foreground = ThemeManager.ResourceBrush("BrushInk2", WpfColor.FromRgb(0x5A, 0x60, 0x6C)) }),
-            new TextBlock
+            MakeRow(Loc.T("Settings.MicRow"), null, new TextBlock
             {
-                Text = "The microphone opens only while you hold the talk keys or enable Live mode.",
+                Text = MicStreamer.HasMicrophone ? Loc.T("Settings.MicSystemDefault") : Loc.T("Settings.MicNotFound"),
+                FontFamily = font,
+                FontSize = 12.5,
+                Foreground = ThemeManager.ResourceBrush("BrushInk2", WpfColor.FromRgb(0x5A, 0x60, 0x6C)),
+            }),
+            MakeRow(Loc.T("Settings.FormatRow"), null, new TextBlock
+            {
+                Text = Loc.T("Settings.FormatValue"),
+                FontFamily = font,
                 FontSize = 11.5,
                 Foreground = ThemeManager.ResourceBrush("BrushInk2", WpfColor.FromRgb(0x5A, 0x60, 0x6C)),
+            }),
+            new TextBlock
+            {
+                Text = Loc.T("Settings.VoiceNote"),
+                FontFamily = font,
+                FontSize = 11.5,
+                Foreground = ThemeManager.ResourceBrush("BrushInk2", WpfColor.FromRgb(0x5A, 0x60, 0x6C)),
+                TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(12, 10, 12, 10),
             },
         ]);
@@ -423,27 +508,28 @@ public partial class SettingsWindow : Window
 
     private void RenderShortcuts()
     {
-        AddGroupHeader("Keys");
+        AddGroupHeader(Loc.T("Settings.Group.Keys"));
         var hkBox = new ComboBox { Width = 150, Height = 28 };
-        foreach (TalkHotkey hk in Enum.GetValues<TalkHotkey>()) hkBox.Items.Add(hk.Label());
-        hkBox.SelectedItem = _state.TalkHotkey.Label();
+        ComboOption<TalkHotkey>? selectedHk = null;
+        foreach (TalkHotkey hk in Enum.GetValues<TalkHotkey>())
+        {
+            var opt = new ComboOption<TalkHotkey>(hk, hk.Label());
+            hkBox.Items.Add(opt);
+            if (hk == _state.TalkHotkey) selectedHk = opt;
+        }
+        hkBox.SelectedItem = selectedHk;
         hkBox.SelectionChanged += (_, _) =>
         {
-            if (hkBox.SelectedItem is string s)
+            if (hkBox.SelectedItem is ComboOption<TalkHotkey> opt && opt.Value != _state.TalkHotkey)
             {
-                _state.TalkHotkey = s switch
-                {
-                    "Alt+Space" => TalkHotkey.AltSpace,
-                    "Ctrl+Shift+Space" => TalkHotkey.CtrlShiftSpace,
-                    _ => TalkHotkey.CtrlSpace,
-                };
+                _state.TalkHotkey = opt.Value;
             }
         };
 
         AddCard([
-            MakeRow("Push to talk", "Hold to record, release to send.", hkBox),
-            MakeRow("Stop everything", null, KeyBadge("Esc Esc")),
-            MakeRow("Confirm / cancel", null, new StackPanel
+            MakeRow(Loc.T("Settings.PushToTalk"), Loc.T("Settings.PushToTalkSub"), hkBox),
+            MakeRow(Loc.T("Settings.StopEverything"), null, KeyBadge("Esc Esc")),
+            MakeRow(Loc.T("Settings.ConfirmCancel"), null, new StackPanel
             {
                 Orientation = Orientation.Horizontal,
                 Children = { KeyBadge("Enter"), new Border { Width = 6 }, KeyBadge("Esc") },
@@ -453,43 +539,73 @@ public partial class SettingsWindow : Window
 
     private void RenderPrivacy()
     {
-        AddGroupHeader("What the model sees");
+        AddGroupHeader(Loc.T("Settings.Group.WhatModelSees"));
+        var font = new System.Windows.Media.FontFamily(Loc.UiFontFamilyName);
         AddCard([
             MakeToggleRow(
-                "Let the model see Freefall",
-                "Off: the buddy, pills and popover are excluded from screen capture (WDA_EXCLUDEFROMCAPTURE).",
+                Loc.T("Settings.LetModelSee"),
+                Loc.T("Settings.LetModelSeeSub"),
                 _state.LetModelSeeFreefall,
                 v => _state.LetModelSeeFreefall = v),
         ]);
 
-        AddGroupHeader("Windows permissions");
-        var micBtn = new System.Windows.Controls.Button { Content = "Open", Cursor = System.Windows.Input.Cursors.Hand };
+        AddGroupHeader(Loc.T("Settings.Group.WindowsPerms"));
+        var micBtn = new System.Windows.Controls.Button { Content = Loc.T("Common.Open"), Cursor = System.Windows.Input.Cursors.Hand };
         OnboardingWindow.ApplySecondaryStyle(micBtn);
         micBtn.Click += (_, _) =>
         {
             try { Process.Start(new ProcessStartInfo("ms-settings:privacy-microphone") { UseShellExecute = true }); } catch { }
         };
         AddCard([
-            MakeRow("Screen Capture", "Win32 GDI BitBlt", new TextBlock { Text = "Ready", FontSize = 12, Foreground = ThemeManager.ResourceBrush("BrushLanded", WpfColor.FromRgb(0x1F, 0xA9, 0x71)) }),
-            MakeRow("UI Automation", "System.Windows.Automation", new TextBlock { Text = "Ready", FontSize = 12, Foreground = ThemeManager.ResourceBrush("BrushLanded", WpfColor.FromRgb(0x1F, 0xA9, 0x71)) }),
-            MakeRow("Microphone", null, micBtn),
+            MakeRow(Loc.T("Settings.ScreenCapture"), Loc.T("Settings.ScreenCaptureSub"), new TextBlock
+            {
+                Text = Loc.T("Common.Ready"),
+                FontFamily = font,
+                FontSize = 12,
+                Foreground = ThemeManager.ResourceBrush("BrushLanded", WpfColor.FromRgb(0x1F, 0xA9, 0x71)),
+            }),
+            MakeRow(Loc.T("Settings.UiaRow"), Loc.T("Settings.UiaSub"), new TextBlock
+            {
+                Text = Loc.T("Common.Ready"),
+                FontFamily = font,
+                FontSize = 12,
+                Foreground = ThemeManager.ResourceBrush("BrushLanded", WpfColor.FromRgb(0x1F, 0xA9, 0x71)),
+            }),
+            MakeRow(Loc.T("Settings.MicRow"), null, micBtn),
         ]);
     }
 
     private void RenderAbout()
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(14) };
-        row.Children.Add(new DropMarkControl { Width = 36, Height = 36, Margin = new Thickness(0, 0, 14, 0) });
-        row.Children.Add(new StackPanel
+        var font = new System.Windows.Media.FontFamily(Loc.UiFontFamilyName);
+        var grid = new Grid { Margin = new Thickness(14) };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        var drop = new DropMarkControl { Width = 36, Height = 36, Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center };
+        Grid.SetColumn(drop, 0);
+        grid.Children.Add(drop);
+
+        var info = new StackPanel
         {
             VerticalAlignment = VerticalAlignment.Center,
             Children =
             {
-                new TextBlock { Text = "Freefall", FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = ThemeManager.ResourceBrush("BrushInk", WpfColor.FromRgb(0x15, 0x17, 0x1C)) },
-                new TextBlock { Text = $"Version {FreefallConstants.Version}. Open source, model-agnostic. Windows native client.", FontSize = 12, Foreground = ThemeManager.ResourceBrush("BrushInk2", WpfColor.FromRgb(0x5A, 0x60, 0x6C)), Margin = new Thickness(0, 2, 0, 0) },
+                new TextBlock { Text = "Freefall", FontFamily = font, FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = ThemeManager.ResourceBrush("BrushInk", WpfColor.FromRgb(0x15, 0x17, 0x1C)) },
+                new TextBlock
+                {
+                    Text = Loc.F("Settings.AboutDesc", FreefallConstants.Version),
+                    FontFamily = font,
+                    FontSize = 12,
+                    Foreground = ThemeManager.ResourceBrush("BrushInk2", WpfColor.FromRgb(0x5A, 0x60, 0x6C)),
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(0, 2, 0, 0),
+                },
             },
-        });
-        AddCard([row]);
+        };
+        Grid.SetColumn(info, 1);
+        grid.Children.Add(info);
+        AddCard([grid]);
     }
 
     private void AddGroupHeader(string title)
@@ -497,6 +613,7 @@ public partial class SettingsWindow : Window
         DetailStack.Children.Add(new TextBlock
         {
             Text = title,
+            FontFamily = new System.Windows.Media.FontFamily(Loc.UiFontFamilyName),
             FontSize = 11.5,
             FontWeight = FontWeights.SemiBold,
             Foreground = ThemeManager.ResourceBrush("BrushInk3", WpfColor.FromRgb(0x8C, 0x91, 0x9C)),
@@ -532,6 +649,7 @@ public partial class SettingsWindow : Window
 
     private static UIElement MakeRow(string label, string? subtitle, UIElement control)
     {
+        var font = new System.Windows.Media.FontFamily(Loc.UiFontFamilyName);
         var g = new Grid { Margin = new Thickness(12, 10, 12, 10) };
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -540,6 +658,7 @@ public partial class SettingsWindow : Window
         left.Children.Add(new TextBlock
         {
             Text = label,
+            FontFamily = font,
             FontSize = 13,
             Foreground = ThemeManager.ResourceBrush("BrushInk", WpfColor.FromRgb(0x15, 0x17, 0x1C)),
         });
@@ -548,6 +667,7 @@ public partial class SettingsWindow : Window
             left.Children.Add(new TextBlock
             {
                 Text = subtitle,
+                FontFamily = font,
                 FontSize = 11.5,
                 Foreground = ThemeManager.ResourceBrush("BrushInk2", WpfColor.FromRgb(0x5A, 0x60, 0x6C)),
                 TextWrapping = TextWrapping.Wrap,
@@ -617,6 +737,7 @@ public partial class SettingsWindow : Window
     private static TextBlock Caption(string text) => new()
     {
         Text = text,
+        FontFamily = new System.Windows.Media.FontFamily(Loc.UiFontFamilyName),
         FontSize = 11,
         Foreground = ThemeManager.ResourceBrush("BrushInk3", WpfColor.FromRgb(0x8C, 0x91, 0x9C)),
         VerticalAlignment = VerticalAlignment.Center,

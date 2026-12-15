@@ -29,7 +29,7 @@
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
           <Ellipse x:Name="LabelDot" Width="6" Height="6" Margin="0,0,7,0" VerticalAlignment="Center"/>
           <TextBlock x:Name="LabelPillText"
-                     FontFamily="Segoe UI Variable Text, Segoe UI"
+                     FontFamily="{DynamicResource FontUi}"
                      FontSize="12"
                      FontWeight="SemiBold"
                      Foreground="{DynamicResource BrushInk}"
@@ -38,7 +38,7 @@
           <Button x:Name="LabelStopButton"
                   Width="18" Height="18"
                   Click="OnStopClick"
-                  ToolTip="Stop task (Esc twice)"
+                  ToolTip="{DynamicResource Str.Overlay.StopTooltip}"
                   Cursor="Hand">
             <Button.Template>
               <ControlTemplate TargetType="Button">
@@ -86,25 +86,25 @@
           <TextBlock x:Name="ConfirmSummaryText"
                      MaxWidth="260"
                      TextTrimming="CharacterEllipsis"
-                     FontFamily="Segoe UI Variable Text, Segoe UI"
+                     FontFamily="{DynamicResource FontUi}"
                      FontSize="12"
                      FontWeight="SemiBold"
                      Foreground="{DynamicResource BrushInk}"
                      VerticalAlignment="Center"
                      Margin="0,0,8,0"/>
           <TextBlock x:Name="ConfirmInText"
-                     FontFamily="Segoe UI Variable Text, Segoe UI"
+                     FontFamily="{DynamicResource FontUi}"
                      FontSize="12"
                      Foreground="{DynamicResource BrushInk2}"
                      VerticalAlignment="Center"
                      Margin="0,0,8,0"/>
           <Rectangle Width="1" Height="18" Fill="{DynamicResource BrushHairlineStrong}" Margin="0,0,6,0"/>
-          <Button Content="Cancel" Click="OnConfirmCancelClick" Cursor="Hand" Margin="0,0,4,0">
+          <Button Content="{DynamicResource Str.Overlay.Cancel}" Click="OnConfirmCancelClick" Cursor="Hand" Margin="0,0,4,0">
             <Button.Template>
               <ControlTemplate TargetType="Button">
                 <Border x:Name="Bg" Height="22" Padding="9,0" CornerRadius="11" Background="{DynamicResource BrushPillFill}">
                   <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"
-                                    TextElement.FontFamily="Segoe UI Variable Text, Segoe UI"
+                                    TextElement.FontFamily="{DynamicResource FontUi}"
                                     TextElement.FontSize="12"
                                     TextElement.FontWeight="SemiBold"
                                     TextElement.Foreground="{DynamicResource BrushInk}"/>
@@ -117,12 +117,12 @@
               </ControlTemplate>
             </Button.Template>
           </Button>
-          <Button Content="Now" Click="OnConfirmApproveClick" Cursor="Hand">
+          <Button Content="{DynamicResource Str.Overlay.Now}" Click="OnConfirmApproveClick" Cursor="Hand">
             <Button.Template>
               <ControlTemplate TargetType="Button">
                 <Border x:Name="Bg" Height="22" Padding="9,0" CornerRadius="11" Background="Transparent">
                   <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"
-                                    TextElement.FontFamily="Segoe UI Variable Text, Segoe UI"
+                                    TextElement.FontFamily="{DynamicResource FontUi}"
                                     TextElement.FontSize="12"
                                     TextElement.FontWeight="SemiBold"
                                     TextElement.Foreground="{DynamicResource BrushCanopy}"/>

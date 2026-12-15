@@ -65,17 +65,17 @@ public sealed class StepRecord
         var parsed = CommandParser.Parse(line)?.Command;
         return parsed switch
         {
-            Command.TypeText(var t) => $"Typed \"{t}\"",
-            Command.Click => "Clicked",
-            Command.DoubleClick => "Double-clicked",
-            Command.Press(var k) => $"Pressed {string.Join("+", k)}",
-            Command.Scroll => "Scrolled",
-            Command.Drag => "Dragged",
-            Command.Move => "Moved",
-            Command.Wait(var ms) => $"Waited {ms} ms",
-            Command.Say(var t) => $"Said \"{t}\"",
-            Command.Done(var t) => string.IsNullOrEmpty(t) ? "Done" : t,
-            Command.Inspect => "Looked closer",
+            Command.TypeText(var t) => Loc.F("Step.Typed", t),
+            Command.Click => Loc.T("Step.Clicked"),
+            Command.DoubleClick => Loc.T("Step.DoubleClicked"),
+            Command.Press(var k) => Loc.F("Step.Pressed", string.Join("+", k)),
+            Command.Scroll => Loc.T("Step.Scrolled"),
+            Command.Drag => Loc.T("Step.Dragged"),
+            Command.Move => Loc.T("Step.Moved"),
+            Command.Wait(var ms) => Loc.F("Step.Waited", ms),
+            Command.Say(var t) => Loc.F("Step.Said", t),
+            Command.Done(var t) => string.IsNullOrEmpty(t) ? Loc.T("Step.Done") : t,
+            Command.Inspect => Loc.T("Step.Inspected"),
             _ => line,
         };
     }

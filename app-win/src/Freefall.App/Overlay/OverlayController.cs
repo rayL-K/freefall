@@ -1,4 +1,5 @@
 using System.Windows.Threading;
+using Freefall.App.Services;
 using Freefall.Client;
 using Freefall.Core;
 using Microsoft.Win32;
@@ -37,7 +38,10 @@ public sealed class OverlayController : IOverlaySink, IDisposable
     public OverlayController(Dispatcher? dispatcher = null)
     {
         _dispatcher = dispatcher ?? WpfApp.Current.Dispatcher;
+        Loc.LanguageChanged += OnLanguageChanged;
     }
+
+    private void OnLanguageChanged() => _dispatcher.BeginInvoke(Model.RefreshLocalization);
 
     public void Show()
     {
@@ -169,5 +173,9 @@ public sealed class OverlayController : IOverlaySink, IDisposable
     public void FlyTo(PointD globalTarget, Action onLanded) =>
         _dispatcher.BeginInvoke(() => Model.Fly(globalTarget, onLanded));
 
-    public void Dispose() => Hide();
+    public void Dispose()
+    {
+        Loc.LanguageChanged -= OnLanguageChanged;
+        Hide();
+    }
 }

@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using Freefall.App.Controls;
+using Freefall.App.Services;
 using Freefall.App.Theme;
 using Freefall.Client;
 using Freefall.Core;
@@ -50,9 +51,9 @@ internal sealed class OverlayDrawingHost : FrameworkElement
             {
                 var ft = new FormattedText(
                     ink.Text,
-                    CultureInfo.CurrentUICulture,
+                    Loc.Culture,
                     System.Windows.FlowDirection.LeftToRight,
-                    new Typeface(new System.Windows.Media.FontFamily("Segoe UI Variable Text, Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal),
+                    new Typeface(new System.Windows.Media.FontFamily(Loc.UiFontFamilyName), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal),
                     13,
                     canopy,
                     VisualTreeHelper.GetDpi(this).PixelsPerDip);
@@ -240,9 +241,9 @@ internal sealed class OverlayDrawingHost : FrameworkElement
 
         var ft = new FormattedText(
             shown.Length == 0 ? " " : shown,
-            CultureInfo.CurrentUICulture,
+            Loc.Culture,
             System.Windows.FlowDirection.LeftToRight,
-            new Typeface(new System.Windows.Media.FontFamily("Segoe UI Variable Text, Segoe UI"), FontStyles.Normal, FontWeights.Medium, FontStretches.Normal),
+            new Typeface(new System.Windows.Media.FontFamily(Loc.UiFontFamilyName), FontStyles.Normal, FontWeights.Medium, FontStretches.Normal),
             13.5,
             textColor,
             pixelsPerDip)
@@ -385,7 +386,7 @@ public partial class OverlayWindow : Window
             var secs = (int)Math.Ceiling(rem);
             ConfirmSecondsRing.Text = secs.ToString(CultureInfo.InvariantCulture);
             ConfirmSummaryText.Text = c.Summary;
-            ConfirmInText.Text = $"in {secs} s";
+            ConfirmInText.Text = Loc.F("Overlay.InSeconds", secs);
             UpdateCountdownRing(c.Total > 0 ? Math.Clamp(rem / c.Total, 0, 1) : 0);
         }
         else if (_model.State != BuddyState.Idle && !string.IsNullOrEmpty(_model.LabelText))

@@ -2,9 +2,9 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ctrl="clr-namespace:Freefall.App.Controls"
-        Title="Welcome to Freefall"
+        Title="{DynamicResource Str.Onboarding.WindowTitle}"
         Width="560"
-        Height="490"
+        Height="505"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
@@ -12,7 +12,7 @@
         ResizeMode="NoResize">
   <Border x:Name="RootFrame"
           Margin="10"
-          Width="540" Height="470"
+          Width="540" Height="485"
           CornerRadius="12"
           ClipToBounds="True"
           Background="{DynamicResource BrushSurface}"
@@ -41,8 +41,14 @@
 
         <Grid x:Name="ArtStage"/>
 
+        <ComboBox x:Name="LangCombo"
+                  HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12"
+                  Width="116" Height="26"
+                  FontFamily="{DynamicResource FontUi}" FontSize="12"
+                  SelectionChanged="OnLangChanged"/>
+
         <Button Width="26" Height="26" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12"
-                Click="OnCloseClick" Cursor="Hand" ToolTip="Close">
+                Click="OnCloseClick" Cursor="Hand" ToolTip="{DynamicResource Str.Common.Close}">
           <Button.Template>
             <ControlTemplate TargetType="Button">
               <Border x:Name="Bg" CornerRadius="13" Background="#33000000">
@@ -64,23 +70,27 @@
         <StackPanel x:Name="ProgressRow" Orientation="Horizontal" Margin="0,0,0,14"/>
 
         <TextBlock x:Name="TitleText"
-                   FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="24" FontWeight="SemiBold"
+                   FontFamily="{DynamicResource FontDisplay}" FontSize="23" FontWeight="SemiBold"
                    Foreground="{DynamicResource BrushInk}" Margin="0,0,0,8"/>
 
         <TextBlock x:Name="BodyText"
-                   FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+                   FontFamily="{DynamicResource FontUi}" FontSize="13"
                    Foreground="{DynamicResource BrushInk2}" TextWrapping="Wrap" Margin="0,0,0,14"/>
 
         <!-- Step 0: Microphone -->
         <StackPanel x:Name="StepMicPanel" Visibility="Collapsed">
-          <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-            <Ellipse x:Name="MicCheckDot" Width="10" Height="10" Margin="0,0,8,0" VerticalAlignment="Center"/>
-            <TextBlock x:Name="MicStatusText" FontSize="12.5" Foreground="{DynamicResource BrushInk2}" VerticalAlignment="Center"/>
-          </StackPanel>
+          <Grid Margin="0,0,0,16">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Ellipse x:Name="MicCheckDot" Grid.Column="0" Width="10" Height="10" Margin="0,4,8,0" VerticalAlignment="Top"/>
+            <TextBlock x:Name="MicStatusText" Grid.Column="1" FontFamily="{DynamicResource FontUi}" FontSize="12.5"
+                       Foreground="{DynamicResource BrushInk2}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+          </Grid>
           <StackPanel Orientation="Horizontal">
-            <Button x:Name="MicContinueBtn" Content="Continue" Click="OnNextClick" Cursor="Hand" Margin="0,0,10,0"/>
-            <Button Content="Open Windows Microphone Settings" Click="OnOpenMicSettingsClick" Cursor="Hand"
-                    x:Name="OpenMicSettingsBtn"/>
+            <Button x:Name="MicContinueBtn" Content="{DynamicResource Str.Common.Continue}" Click="OnNextClick" Cursor="Hand" Margin="0,0,10,0"/>
+            <Button x:Name="OpenMicSettingsBtn" Content="{DynamicResource Str.Onboarding.Mic.OpenSettings}" Click="OnOpenMicSettingsClick" Cursor="Hand"/>
           </StackPanel>
         </StackPanel>
 
@@ -92,7 +102,7 @@
               <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <ComboBox x:Name="ProviderCombo" Grid.Column="0" Height="30" Margin="0,0,8,0"
-                      SelectionChanged="OnProviderChanged"/>
+                      FontFamily="{DynamicResource FontUi}" SelectionChanged="OnProviderChanged"/>
             <TextBox x:Name="ModelBox" Grid.Column="1" Height="30" Padding="8,4"
                      FontFamily="Cascadia Mono, Consolas" FontSize="12"
                      VerticalContentAlignment="Center"
@@ -103,12 +113,12 @@
             <Grid x:Name="KeySavedRow" Visibility="Collapsed">
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <Ellipse Width="8" Height="8" Fill="{DynamicResource BrushLanded}" Margin="0,0,8,0"/>
-                <TextBlock x:Name="KeySavedText" FontSize="12" Foreground="{DynamicResource BrushInk2}" VerticalAlignment="Center"/>
+                <TextBlock x:Name="KeySavedText" FontFamily="{DynamicResource FontUi}" FontSize="12" Foreground="{DynamicResource BrushInk2}" VerticalAlignment="Center"/>
               </StackPanel>
-              <Button Content="Replace" HorizontalAlignment="Right" Click="OnReplaceKeyClick" Cursor="Hand">
+              <Button Content="{DynamicResource Str.Common.Replace}" HorizontalAlignment="Right" Click="OnReplaceKeyClick" Cursor="Hand">
                 <Button.Template>
                   <ControlTemplate TargetType="Button">
-                    <TextBlock Text="Replace" FontSize="12" Foreground="{DynamicResource BrushInk2}"/>
+                    <TextBlock Text="{TemplateBinding Content}" FontFamily="{DynamicResource FontUi}" FontSize="12" Foreground="{DynamicResource BrushInk2}"/>
                   </ControlTemplate>
                 </Button.Template>
               </Button>
@@ -120,18 +130,19 @@
                 <ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
               <PasswordBox x:Name="KeyPasswordBox" Grid.Column="0" Height="30" Padding="8,4" VerticalContentAlignment="Center" Margin="0,0,8,0"/>
-              <Button x:Name="SaveKeyBtn" Grid.Column="1" Content="Save" Click="OnSaveKeyClick" Cursor="Hand"/>
+              <Button x:Name="SaveKeyBtn" Grid.Column="1" Content="{DynamicResource Str.Common.Save}" Click="OnSaveKeyClick" Cursor="Hand"/>
             </Grid>
           </Grid>
 
-          <TextBlock x:Name="KeyHintText" FontSize="11.5" Foreground="{DynamicResource BrushInk3}" Margin="0,0,0,12"/>
+          <TextBlock x:Name="KeyHintText" FontFamily="{DynamicResource FontUi}" FontSize="11.5"
+                     Foreground="{DynamicResource BrushInk3}" TextWrapping="Wrap" Margin="0,0,0,12"/>
 
           <StackPanel Orientation="Horizontal">
-            <Button x:Name="ModelContinueBtn" Content="Continue" Click="OnNextClick" Cursor="Hand" Margin="0,0,12,0"/>
-            <Button x:Name="UseDemoLink" Content="Use the Demo model" Click="OnUseDemoClick" Cursor="Hand" VerticalAlignment="Center">
+            <Button x:Name="ModelContinueBtn" Content="{DynamicResource Str.Common.Continue}" Click="OnNextClick" Cursor="Hand" Margin="0,0,12,0"/>
+            <Button x:Name="UseDemoLink" Content="{DynamicResource Str.Onboarding.Model.UseDemo}" Click="OnUseDemoClick" Cursor="Hand" VerticalAlignment="Center">
               <Button.Template>
                 <ControlTemplate TargetType="Button">
-                  <TextBlock Text="Use the Demo model" FontSize="12.5" Foreground="{DynamicResource BrushInk2}"/>
+                  <TextBlock Text="{TemplateBinding Content}" FontFamily="{DynamicResource FontUi}" FontSize="12.5" Foreground="{DynamicResource BrushInk2}"/>
                 </ControlTemplate>
               </Button.Template>
             </Button>
@@ -141,12 +152,12 @@
         <!-- Step 2: Try a dry run -->
         <StackPanel x:Name="StepTryPanel" Visibility="Collapsed">
           <Border CornerRadius="8" Padding="10,8" Background="{DynamicResource BrushSurfaceSunken}" Margin="0,0,0,14">
-            <TextBlock x:Name="DryRunStatusText" FontSize="12" Foreground="{DynamicResource BrushInk2}" TextWrapping="Wrap"/>
+            <TextBlock x:Name="DryRunStatusText" FontFamily="{DynamicResource FontUi}" FontSize="12" Foreground="{DynamicResource BrushInk2}" TextWrapping="Wrap"/>
           </Border>
           <StackPanel Orientation="Horizontal">
-            <Button x:Name="RunDryRunBtn" Content="Run a dry run" Click="OnRunDemoClick" Cursor="Hand" Margin="0,0,10,0"/>
-            <Button x:Name="DryRunNextBtn" Content="Continue" Click="OnNextClick" Cursor="Hand" Visibility="Collapsed" Margin="0,0,10,0"/>
-            <Button x:Name="DryRunSkipBtn" Content="Skip" Click="OnNextClick" Cursor="Hand"/>
+            <Button x:Name="RunDryRunBtn" Content="{DynamicResource Str.Onboarding.Try.Run}" Click="OnRunDemoClick" Cursor="Hand" Margin="0,0,10,0"/>
+            <Button x:Name="DryRunNextBtn" Content="{DynamicResource Str.Common.Continue}" Click="OnNextClick" Cursor="Hand" Visibility="Collapsed" Margin="0,0,10,0"/>
+            <Button x:Name="DryRunSkipBtn" Content="{DynamicResource Str.Common.Skip}" Click="OnNextClick" Cursor="Hand"/>
           </StackPanel>
         </StackPanel>
 
@@ -159,18 +170,19 @@
                          HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <TextBlock Text="+" FontSize="14" Foreground="{DynamicResource BrushInk3}" Margin="8,0" VerticalAlignment="Center"/>
-            <Border x:Name="CapSpace" Height="34" Width="96" Padding="10,0" CornerRadius="8"
+            <Border x:Name="CapSpace" Height="34" MinWidth="96" Padding="14,0" CornerRadius="8"
                     Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushHairlineStrong}" BorderThickness="1">
-              <TextBlock Text="space" FontSize="13.5" FontWeight="Medium" Foreground="{DynamicResource BrushInk}"
+              <TextBlock x:Name="CapSpaceText" Text="{DynamicResource Str.Onboarding.SayHi.SpaceKey}"
+                         FontFamily="{DynamicResource FontUi}" FontSize="13.5" FontWeight="Medium" Foreground="{DynamicResource BrushInk}"
                          HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
           </StackPanel>
           <StackPanel Orientation="Horizontal">
-            <Button x:Name="FinishBtn" Content="Start using Freefall" Click="OnFinishClick" Cursor="Hand" Margin="0,0,12,0"/>
-            <Button Content="Skip for now" Click="OnFinishClick" Cursor="Hand" VerticalAlignment="Center">
+            <Button x:Name="FinishBtn" Content="{DynamicResource Str.Onboarding.SayHi.Finish}" Click="OnFinishClick" Cursor="Hand" Margin="0,0,12,0"/>
+            <Button Content="{DynamicResource Str.Onboarding.SayHi.SkipForNow}" Click="OnFinishClick" Cursor="Hand" VerticalAlignment="Center">
               <Button.Template>
                 <ControlTemplate TargetType="Button">
-                  <TextBlock Text="Skip for now" FontSize="12.5" Foreground="{DynamicResource BrushInk2}"/>
+                  <TextBlock Text="{TemplateBinding Content}" FontFamily="{DynamicResource FontUi}" FontSize="12.5" Foreground="{DynamicResource BrushInk2}"/>
                 </ControlTemplate>
               </Button.Template>
             </Button>

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Freefall.App.Services;
 using Freefall.Client;
 using Freefall.Core;
 
@@ -33,13 +34,13 @@ public static class BuddyStateExtensions
     public static string Word(this BuddyState s) => s switch
     {
         BuddyState.Idle => "",
-        BuddyState.Listening => "Listening",
-        BuddyState.Thinking => "Thinking",
-        BuddyState.Working => "Working",
-        BuddyState.Waiting => "Waiting for you",
-        BuddyState.Paused => "Paused",
-        BuddyState.Error => "Error",
-        BuddyState.Done => "Done",
+        BuddyState.Listening => Loc.T("Buddy.Listening"),
+        BuddyState.Thinking => Loc.T("Buddy.Thinking"),
+        BuddyState.Working => Loc.T("Buddy.Working"),
+        BuddyState.Waiting => Loc.T("Buddy.Waiting"),
+        BuddyState.Paused => Loc.T("Buddy.Paused"),
+        BuddyState.Error => Loc.T("Buddy.Error"),
+        BuddyState.Done => Loc.T("Buddy.Done"),
         _ => "",
     };
 
@@ -141,6 +142,7 @@ public sealed class BuddyModel
     private double? _errorStart;
     private double? _stateReset;
     private double _rawLevel;
+    private bool _usesDefaultWord;
 
     public BuddyModel()
     {
@@ -151,17 +153,35 @@ public sealed class BuddyModel
     public void SetLabel(string label, string? detail = null)
     {
         var s = BuddyStateExtensions.FromLabel(label);
-        var text = s == BuddyState.Working
-            ? (detail ?? label) is var d && d.Length > 28 ? d[..28] : (detail ?? label)
-            : (s == BuddyState.Idle ? "" : label);
-        SetState(s, text);
+        if (s == BuddyState.Working && !string.IsNullOrEmpty(detail))
+        {
+            var text = detail.Length > 28 ? detail[..28] : detail;
+            SetState(s, text);
+        }
+        else if (s == BuddyState.Idle)
+        {
+            SetState(s, "");
+        }
+        else
+        {
+            SetState(s, null);
+        }
     }
 
     public void SetState(BuddyState s, string? text = null)
     {
         var changed = s != State;
         State = s;
-        LabelText = text ?? s.Word();
+        if (text is null)
+        {
+            _usesDefaultWord = true;
+            LabelText = s.Word();
+        }
+        else
+        {
+            _usesDefaultWord = false;
+            LabelText = TranslateKnownLabel(text);
+        }
         if (changed)
         {
             _lastStateChange = Now;
@@ -172,9 +192,31 @@ public sealed class BuddyModel
         if (s != BuddyState.Waiting) Confirm = null;
     }
 
+    public void RefreshLocalization()
+    {
+        if (_usesDefaultWord)
+        {
+            LabelText = State.Word();
+        }
+        else if (!string.IsNullOrEmpty(LabelText))
+        {
+            LabelText = TranslateKnownLabel(LabelText);
+        }
+    }
+
+    private static string TranslateKnownLabel(string text) => text switch
+    {
+        "Stopped" => Loc.T("Buddy.Stopped"),
+        "Waiting for you" => Loc.T("Buddy.Waiting"),
+        "Blocked by another app" => Loc.T("Error.BlockedByApp"),
+        "Microphone unavailable" => Loc.T("Error.MicUnavailable"),
+        _ => text,
+    };
+
     public void ShowError(string text)
     {
-        var trimmed = text.Length > 40 ? text[..40] : text;
+        var localized = TranslateKnownLabel(text);
+        var trimmed = localized.Length > 40 ? localized[..40] : localized;
         SetState(BuddyState.Error, trimmed);
     }
 
@@ -184,7 +226,7 @@ public sealed class BuddyModel
     public void RequestConfirm(string id, string summary, double countdown)
     {
         Confirm = new BuddyConfirm { Id = id, Summary = summary, Total = Math.Max(1.0, countdown), Start = Now };
-        SetState(BuddyState.Waiting, "Waiting for you");
+        SetState(BuddyState.Waiting, null);
     }
 
     public void AnswerConfirm(bool approved)

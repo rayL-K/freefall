@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using Freefall.Client.Win32;
 using Freefall.Core;
+using Freefall.Core.Localization;
 
 namespace Freefall.Client;
 
@@ -31,6 +32,7 @@ public sealed class BrainProcess : IDisposable
     public BrainLaunch.InstallInfo? InstallOverride { get; set; }
     public string BaseDirectory { get; set; } = AppContext.BaseDirectory;
     public string LogPath { get; set; } = DefaultLogPath;
+    public ResolvedLanguage Language { get; set; } = ResolvedLanguage.En;
 
     public bool Running
     {
@@ -150,7 +152,7 @@ public sealed class BrainProcess : IDisposable
         }
         catch
         {
-            return new BrainOutcome.Failed(BrainLaunch.NotInstalledMessage);
+            return new BrainOutcome.Failed(BrainLaunch.NotInstalledMessageFor(Language));
         }
 
         var psi = new ProcessStartInfo
@@ -203,7 +205,7 @@ public sealed class BrainProcess : IDisposable
             if (!p.Start())
             {
                 logWriter.Dispose();
-                return new BrainOutcome.Failed($"Could not start the brain ({cmd.Executable}).");
+                return new BrainOutcome.Failed(LocalizationCatalog.Format(Language, "Brain.CouldNotStart", cmd.Executable));
             }
             AttachKillOnCloseJobLocked(p);
             p.BeginOutputReadLine();
@@ -212,7 +214,7 @@ public sealed class BrainProcess : IDisposable
         catch (Exception ex)
         {
             logWriter.Dispose();
-            return new BrainOutcome.Failed($"Could not start the brain ({cmd.Executable}): {ex.Message}");
+            return new BrainOutcome.Failed(LocalizationCatalog.Format(Language, "Brain.CouldNotStartWithError", cmd.Executable, ex.Message));
         }
 
         _process = p;
@@ -234,7 +236,7 @@ public sealed class BrainProcess : IDisposable
 
         var tail = ReadLogTail();
         StopLocked();
-        return new BrainOutcome.Failed(BrainLaunch.ExplainLogTail(tail, port));
+        return new BrainOutcome.Failed(BrainLaunch.ExplainLogTail(tail, port, Language));
     }
 
     private void AttachKillOnCloseJobLocked(Process p)

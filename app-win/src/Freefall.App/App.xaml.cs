@@ -6,6 +6,7 @@ using Freefall.App.ViewModels;
 using Freefall.App.Views;
 using Freefall.Client;
 using Freefall.Core;
+using Freefall.Core.Localization;
 using Microsoft.Win32;
 
 namespace Freefall.App;
@@ -33,6 +34,7 @@ public partial class App : System.Windows.Application
 
         _state = new AppState();
         ThemeManager.Apply(_state.ThemeModeSetting);
+        Loc.Apply(_state.LanguageSetting);
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
 
         _state.Overlay.Show();
@@ -59,11 +61,20 @@ public partial class App : System.Windows.Application
 
     private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
     {
-        if (_state?.ThemeModeSetting == AppThemeMode.System && e.Category == UserPreferenceCategory.General)
+        if (e.Category != UserPreferenceCategory.General || _state is null) return;
+        if (_state.ThemeModeSetting == AppThemeMode.System)
         {
             Dispatcher.BeginInvoke(() =>
             {
                 ThemeManager.Apply(AppThemeMode.System);
+                RefreshTray();
+            });
+        }
+        if (_state.LanguageSetting == AppLanguage.System)
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                Loc.Apply(AppLanguage.System);
                 RefreshTray();
             });
         }

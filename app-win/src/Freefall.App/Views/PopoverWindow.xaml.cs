@@ -12,6 +12,7 @@ using Freefall.App.Services;
 using Freefall.App.Theme;
 using Freefall.App.ViewModels;
 using Freefall.Core;
+using Freefall.Core.Localization;
 using InputMode = Freefall.Core.InputMode;
 using WpfBrush = System.Windows.Media.Brush;
 using WpfColor = System.Windows.Media.Color;
@@ -41,6 +42,7 @@ public partial class PopoverWindow : Window
 
         _state.PropertyChanged += OnStatePropertyChanged;
         _state.StateChanged += RefreshAll;
+        Loc.LanguageChanged += RefreshAll;
 
         _tickTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         _tickTimer.Tick += (_, _) =>
@@ -51,6 +53,13 @@ public partial class PopoverWindow : Window
             }
         };
         _tickTimer.Start();
+        Closed += (_, _) =>
+        {
+            _tickTimer.Stop();
+            _state.PropertyChanged -= OnStatePropertyChanged;
+            _state.StateChanged -= RefreshAll;
+            Loc.LanguageChanged -= RefreshAll;
+        };
         RefreshAll();
     }
 
@@ -109,21 +118,23 @@ public partial class PopoverWindow : Window
             ? ThemeManager.ResourceBrush("BrushCanopy", WpfColor.FromRgb(0xFF, 0x62, 0x33))
             : ThemeManager.ResourceBrush("BrushInk3", WpfColor.FromRgb(0x8C, 0x91, 0x9C));
         LiveSubText.Text = _state.Live
-            ? (_state.LiveDetail ?? "Listening and watching")
-            : "Talk while it watches and acts";
+            ? (_state.LiveDetail ?? Loc.T("Live.ListeningWatching"))
+            : Loc.T("Popover.LiveSub");
 
         // Segments
-        StyleSegment(SegDryRun, _state.Mode == InputMode.DryRun, false, "Shows what it would do. Nothing is clicked.");
-        StyleSegment(SegBackground, _state.Mode == InputMode.Background, false, "Works inside the target app. Your pointer stays put.");
-        StyleSegment(SegDrive, _state.Mode == InputMode.Drive, !_state.DriveConsent,
-            _state.DriveConsent ? "Uses your real mouse and keyboard. Move to take over." : "Turn on Allow Drive mode in Settings first");
+        StyleSegment(SegDryRun, Loc.T("Mode.DryRun"), _state.Mode == InputMode.DryRun, false,
+            LocalizationCatalog.ModeNote(Loc.Current, InputMode.DryRun));
+        StyleSegment(SegBackground, Loc.T("Mode.Background"), _state.Mode == InputMode.Background, false,
+            LocalizationCatalog.ModeNote(Loc.Current, InputMode.Background));
+        StyleSegment(SegDrive, Loc.T("Mode.Drive"), _state.Mode == InputMode.Drive, !_state.DriveConsent,
+            _state.DriveConsent ? LocalizationCatalog.ModeNote(Loc.Current, InputMode.Drive) : Loc.T("Mode.DriveDisabledTip"));
         ModeNoteText.Text = _state.ModeNote;
 
         RefreshNowSection();
         RefreshRecentSection();
     }
 
-    private void StyleSegment(System.Windows.Controls.Button btn, bool selected, bool disabled, string tooltip)
+    private void StyleSegment(System.Windows.Controls.Button btn, string label, bool selected, bool disabled, string tooltip)
     {
         btn.ToolTip = tooltip;
         var fg = disabled
@@ -140,8 +151,8 @@ public partial class PopoverWindow : Window
             Background = bg,
             Child = new TextBlock
             {
-                Text = btn.Content?.ToString() ?? "",
-                FontFamily = new System.Windows.Media.FontFamily("Segoe UI Variable Text, Segoe UI"),
+                Text = label,
+                FontFamily = new System.Windows.Media.FontFamily(Loc.UiFontFamilyName),
                 FontSize = 12,
                 FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal,
                 Foreground = fg,
@@ -199,7 +210,7 @@ public partial class PopoverWindow : Window
             var txt = new TextBlock
             {
                 Text = s.Text,
-                FontFamily = new System.Windows.Media.FontFamily("Segoe UI Variable Text, Segoe UI"),
+                FontFamily = new System.Windows.Media.FontFamily(Loc.UiFontFamilyName),
                 FontSize = 12.5,
                 FontWeight = s.Status is StepStatus.Active or StepStatus.Waiting ? FontWeights.SemiBold : FontWeights.Normal,
                 Foreground = s.Status == StepStatus.Todo
@@ -215,8 +226,8 @@ public partial class PopoverWindow : Window
             {
                 var wt = new TextBlock
                 {
-                    Text = $"in {_state.Countdown} s",
-                    FontFamily = new System.Windows.Media.FontFamily("Cascadia Mono, Consolas"),
+                    Text = Loc.F("Overlay.InSeconds", _state.Countdown),
+                    FontFamily = new System.Windows.Media.FontFamily(Loc.UiFontFamilyName),
                     FontSize = 11,
                     Foreground = ThemeManager.ResourceBrush("BrushHold", WpfColor.FromRgb(0xF2, 0xA6, 0x00)),
                     VerticalAlignment = VerticalAlignment.Center,
@@ -229,8 +240,8 @@ public partial class PopoverWindow : Window
             {
                 var dt = new TextBlock
                 {
-                    Text = string.Create(CultureInfo.InvariantCulture, $"{s.TotalMs / 1000.0:F1} s"),
-                    FontFamily = new System.Windows.Media.FontFamily("Cascadia Mono, Consolas"),
+                    Text = Loc.F("Unit.Sec", string.Create(CultureInfo.InvariantCulture, $"{s.TotalMs / 1000.0:F1}")),
+                    FontFamily = new System.Windows.Media.FontFamily(Loc.UiFontFamilyName),
                     FontSize = 11,
                     Foreground = ThemeManager.ResourceBrush("BrushInk3", WpfColor.FromRgb(0x8C, 0x91, 0x9C)),
                     VerticalAlignment = VerticalAlignment.Center,
@@ -256,7 +267,7 @@ public partial class PopoverWindow : Window
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(36) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             var glyph = BuildStepGlyph(t.Landed ? StepStatus.Done : StepStatus.Failed);
             glyph.Margin = new Thickness(0, 0, 8, 0);
@@ -266,7 +277,7 @@ public partial class PopoverWindow : Window
             var title = new TextBlock
             {
                 Text = t.Title,
-                FontFamily = new System.Windows.Media.FontFamily("Segoe UI Variable Text, Segoe UI"),
+                FontFamily = new System.Windows.Media.FontFamily(Loc.UiFontFamilyName),
                 FontSize = 12.5,
                 Foreground = ThemeManager.ResourceBrush("BrushInk", WpfColor.FromRgb(0x15, 0x17, 0x1C)),
                 TextTrimming = TextTrimming.CharacterEllipsis,
@@ -278,7 +289,7 @@ public partial class PopoverWindow : Window
             var dur = new TextBlock
             {
                 Text = FormatDuration(t.DurationSeconds),
-                FontFamily = new System.Windows.Media.FontFamily("Cascadia Mono, Consolas"),
+                FontFamily = new System.Windows.Media.FontFamily(Loc.UiFontFamilyName),
                 FontSize = 11,
                 Foreground = ThemeManager.ResourceBrush("BrushInk3", WpfColor.FromRgb(0x8C, 0x91, 0x9C)),
                 VerticalAlignment = VerticalAlignment.Center,
@@ -290,11 +301,12 @@ public partial class PopoverWindow : Window
             var ago = new TextBlock
             {
                 Text = FormatAgo(t.Started),
-                FontFamily = new System.Windows.Media.FontFamily("Segoe UI Variable Text, Segoe UI"),
+                FontFamily = new System.Windows.Media.FontFamily(Loc.UiFontFamilyName),
                 FontSize = 11,
                 Foreground = ThemeManager.ResourceBrush("BrushInk3", WpfColor.FromRgb(0x8C, 0x91, 0x9C)),
                 HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(8, 0, 0, 0),
             };
             Grid.SetColumn(ago, 3);
             row.Children.Add(ago);
@@ -362,18 +374,18 @@ public partial class PopoverWindow : Window
 
     public static string FormatDuration(double s)
     {
-        if (s < 10) return string.Create(CultureInfo.InvariantCulture, $"{s:F1} s");
-        if (s < 60) return string.Create(CultureInfo.InvariantCulture, $"{s:F0} s");
-        if (s < 3600) return string.Create(CultureInfo.InvariantCulture, $"{s / 60:F0} min");
-        return string.Create(CultureInfo.InvariantCulture, $"{s / 3600:F0} h");
+        if (s < 10) return Loc.F("Unit.Sec", string.Create(CultureInfo.InvariantCulture, $"{s:F1}"));
+        if (s < 60) return Loc.F("Unit.Sec", string.Create(CultureInfo.InvariantCulture, $"{s:F0}"));
+        if (s < 3600) return Loc.F("Unit.Min", string.Create(CultureInfo.InvariantCulture, $"{s / 60:F0}"));
+        return Loc.F("Unit.Hour", string.Create(CultureInfo.InvariantCulture, $"{s / 3600:F0}"));
     }
 
     private static string FormatAgo(DateTime dt)
     {
         var s = (DateTime.Now - dt).TotalSeconds;
-        if (s < 3600) return $"{Math.Max(1, (int)(s / 60))} m";
-        if (s < 86400) return $"{(int)(s / 3600)} h";
-        return dt.ToString("ddd", CultureInfo.InvariantCulture);
+        if (s < 3600) return Loc.F("Unit.AgoMin", Math.Max(1, (int)(s / 60)));
+        if (s < 86400) return Loc.F("Unit.AgoHour", (int)(s / 3600));
+        return dt.ToString("ddd", Loc.Culture);
     }
 
     private void OnWindowDeactivated(object? sender, EventArgs e)

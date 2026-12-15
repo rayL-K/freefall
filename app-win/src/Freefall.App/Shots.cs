@@ -2,9 +2,11 @@ using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Freefall.App.Services;
 using Freefall.App.Theme;
 using Freefall.App.ViewModels;
 using Freefall.App.Views;
+using Freefall.Core.Localization;
 using WpfPoint = System.Windows.Point;
 using WpfRect = System.Windows.Rect;
 using WpfSize = System.Windows.Size;
@@ -21,6 +23,7 @@ public static class Shots
     {
         string target = "popover";
         string theme = "light";
+        string lang = "system";
         string? outPath = null;
         var page = OnboardingWindow.PageStep.Model;
 
@@ -33,6 +36,9 @@ public static class Shots
                     break;
                 case "--theme" when i + 1 < args.Length:
                     theme = args[++i].ToLowerInvariant();
+                    break;
+                case "--lang" when i + 1 < args.Length:
+                    lang = args[++i];
                     break;
                 case "--out" when i + 1 < args.Length:
                     outPath = args[++i];
@@ -51,6 +57,7 @@ public static class Shots
         }
 
         ThemeManager.ApplyDark(theme == "dark");
+        Loc.Apply(LocalizationCatalog.ParseSetting(lang));
         var state = AppState.CreateSample();
         outPath ??= Path.Combine(Path.GetTempPath(), $"freefall-shot-{target}-{theme}.png");
 

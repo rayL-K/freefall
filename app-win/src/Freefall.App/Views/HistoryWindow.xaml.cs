@@ -3,11 +3,11 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Shapes;
 using Freefall.App.Services;
 using Freefall.App.Theme;
 using Freefall.App.ViewModels;
 using Freefall.Core;
+using Freefall.Core.Localization;
 using InputMode = Freefall.Core.InputMode;
 using WpfBrush = System.Windows.Media.Brush;
 using WpfColor = System.Windows.Media.Color;
@@ -19,8 +19,6 @@ namespace Freefall.App.Views;
 
 public partial class HistoryWindow : Window
 {
-    private static readonly string[] ClockNames = ["See", "Send", "Think", "Act", "App", "Check"];
-
     private readonly AppState _state;
     private string? _selectedId;
     private string _query = "";
@@ -31,8 +29,24 @@ public partial class HistoryWindow : Window
         InitializeComponent();
         _selectedId = (_state.Tasks.FirstOrDefault(t => t.State != "active") ?? _state.Tasks.FirstOrDefault())?.Id;
         _state.StateChanged += Render;
+        Loc.LanguageChanged += Render;
+        Closed += (_, _) =>
+        {
+            _state.StateChanged -= Render;
+            Loc.LanguageChanged -= Render;
+        };
         Render();
     }
+
+    private static string[] GetClockNames() =>
+    [
+        Loc.T("History.Clock.See"),
+        Loc.T("History.Clock.Send"),
+        Loc.T("History.Clock.Think"),
+        Loc.T("History.Clock.Act"),
+        Loc.T("History.Clock.App"),
+        Loc.T("History.Clock.Check"),
+    ];
 
     private void Render()
     {
@@ -43,6 +57,7 @@ public partial class HistoryWindow : Window
     private void RenderSidebar()
     {
         TaskListPanel.Children.Clear();
+        var font = new System.Windows.Media.FontFamily(Loc.UiFontFamilyName);
         var filtered = string.IsNullOrWhiteSpace(_query)
             ? _state.Tasks.ToList()
             : _state.Tasks.Where(t => t.Title.Contains(_query, StringComparison.OrdinalIgnoreCase)).ToList();
@@ -51,9 +66,9 @@ public partial class HistoryWindow : Window
         var yesterday = today.AddDays(-1);
         var groups = new (string Label, List<TaskRecord> Items)[]
         {
-            ("Today", filtered.Where(t => t.Started.Date == today).ToList()),
-            ("Yesterday", filtered.Where(t => t.Started.Date == yesterday).ToList()),
-            ("Earlier", filtered.Where(t => t.Started.Date < yesterday).ToList()),
+            (Loc.T("History.Today"), filtered.Where(t => t.Started.Date == today).ToList()),
+            (Loc.T("History.Yesterday"), filtered.Where(t => t.Started.Date == yesterday).ToList()),
+            (Loc.T("History.Earlier"), filtered.Where(t => t.Started.Date < yesterday).ToList()),
         };
 
         foreach (var (label, items) in groups)
@@ -62,6 +77,7 @@ public partial class HistoryWindow : Window
             TaskListPanel.Children.Add(new TextBlock
             {
                 Text = label,
+                FontFamily = font,
                 FontSize = 11,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = ThemeManager.ResourceBrush("BrushInk3", WpfColor.FromRgb(0x8C, 0x91, 0x9C)),
@@ -86,6 +102,7 @@ public partial class HistoryWindow : Window
                 stack.Children.Add(new TextBlock
                 {
                     Text = t.Title,
+                    FontFamily = font,
                     FontSize = 12.5,
                     FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal,
                     Foreground = ThemeManager.ResourceBrush("BrushInk", WpfColor.FromRgb(0x15, 0x17, 0x1C)),
@@ -103,7 +120,7 @@ public partial class HistoryWindow : Window
                 var dur = new TextBlock
                 {
                     Text = PopoverWindow.FormatDuration(t.DurationSeconds),
-                    FontFamily = new System.Windows.Media.FontFamily("Cascadia Mono, Consolas"),
+                    FontFamily = font,
                     FontSize = 11,
                     Foreground = ThemeManager.ResourceBrush("BrushInk3", WpfColor.FromRgb(0x8C, 0x91, 0x9C)),
                     VerticalAlignment = VerticalAlignment.Center,
@@ -136,6 +153,7 @@ public partial class HistoryWindow : Window
     private void RenderDetail()
     {
         DetailPanel.Children.Clear();
+        var font = new System.Windows.Media.FontFamily(Loc.UiFontFamilyName);
         var t = _state.Tasks.FirstOrDefault(x => x.Id == _selectedId)
             ?? _state.Tasks.FirstOrDefault(x => x.State != "active")
             ?? _state.Tasks.FirstOrDefault();
@@ -144,7 +162,8 @@ public partial class HistoryWindow : Window
         {
             DetailPanel.Children.Add(new TextBlock
             {
-                Text = "No tasks yet",
+                Text = Loc.T("History.Empty"),
+                FontFamily = font,
                 FontSize = 13,
                 Foreground = ThemeManager.ResourceBrush("BrushInk2", WpfColor.FromRgb(0x5A, 0x60, 0x6C)),
                 Margin = new Thickness(0, 24, 0, 0),
@@ -155,6 +174,7 @@ public partial class HistoryWindow : Window
         DetailPanel.Children.Add(new TextBlock
         {
             Text = t.Title,
+            FontFamily = font,
             FontSize = 17,
             FontWeight = FontWeights.SemiBold,
             Foreground = ThemeManager.ResourceBrush("BrushInk", WpfColor.FromRgb(0x15, 0x17, 0x1C)),
@@ -165,6 +185,7 @@ public partial class HistoryWindow : Window
         DetailPanel.Children.Add(new TextBlock
         {
             Text = FormatMeta(t, waited),
+            FontFamily = font,
             FontSize = 11.5,
             Foreground = ThemeManager.ResourceBrush("BrushInk2", WpfColor.FromRgb(0x5A, 0x60, 0x6C)),
             Margin = new Thickness(0, 4, 0, 14),
@@ -181,6 +202,7 @@ public partial class HistoryWindow : Window
                 Child = new TextBlock
                 {
                     Text = string.Join(" ", t.Notes),
+                    FontFamily = font,
                     FontSize = 12.5,
                     Foreground = ThemeManager.ResourceBrush("BrushInk2", WpfColor.FromRgb(0x5A, 0x60, 0x6C)),
                     TextWrapping = TextWrapping.Wrap,
@@ -189,13 +211,14 @@ public partial class HistoryWindow : Window
         }
 
         var colors = GetClockColors();
-        DetailPanel.Children.Add(BuildLegend(colors));
+        var clockNames = GetClockNames();
+        DetailPanel.Children.Add(BuildLegend(colors, clockNames));
 
         var scale = Math.Max(1.0, t.Steps.Count > 0 ? t.Steps.Max(s => s.TotalMs) : 1.0);
         var list = new StackPanel { Margin = new Thickness(0, 10, 0, 14) };
         for (var i = 0; i < t.Steps.Count; i++)
         {
-            list.Children.Add(BuildActionRow(i + 1, t.Steps[i], scale, colors));
+            list.Children.Add(BuildActionRow(i + 1, t.Steps[i], scale, colors, clockNames));
             if (i < t.Steps.Count - 1)
             {
                 list.Children.Add(new WpfShapes.Rectangle
@@ -208,14 +231,14 @@ public partial class HistoryWindow : Window
         DetailPanel.Children.Add(list);
 
         var btns = new StackPanel { Orientation = Orientation.Horizontal };
-        var replay = new System.Windows.Controls.Button { Content = "Replay in Dry-run", Margin = new Thickness(0, 0, 8, 0), Cursor = System.Windows.Input.Cursors.Hand };
+        var replay = new System.Windows.Controls.Button { Content = Loc.T("History.ReplayDryRun"), Margin = new Thickness(0, 0, 8, 0), Cursor = System.Windows.Input.Cursors.Hand };
         OnboardingWindow.ApplySecondaryStyle(replay);
         replay.Click += (_, _) =>
         {
             _state.Mode = InputMode.DryRun;
             _state.Ask(t.Title);
         };
-        var copy = new System.Windows.Controls.Button { Content = "Copy log", Cursor = System.Windows.Input.Cursors.Hand };
+        var copy = new System.Windows.Controls.Button { Content = Loc.T("History.CopyLog"), Cursor = System.Windows.Input.Cursors.Hand };
         OnboardingWindow.ApplySecondaryStyle(copy);
         copy.Click += (_, _) =>
         {
@@ -267,10 +290,11 @@ public partial class HistoryWindow : Window
         };
     }
 
-    private static UIElement BuildLegend(WpfBrush[] colors)
+    private static UIElement BuildLegend(WpfBrush[] colors, string[] clockNames)
     {
+        var font = new System.Windows.Media.FontFamily(Loc.UiFontFamilyName);
         var panel = new WrapPanel();
-        for (var i = 0; i < ClockNames.Length; i++)
+        for (var i = 0; i < clockNames.Length; i++)
         {
             var item = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 12, 4) };
             item.Children.Add(new Border
@@ -284,7 +308,8 @@ public partial class HistoryWindow : Window
             });
             item.Children.Add(new TextBlock
             {
-                Text = ClockNames[i],
+                Text = clockNames[i],
+                FontFamily = font,
                 FontSize = 11,
                 Foreground = ThemeManager.ResourceBrush("BrushInk2", WpfColor.FromRgb(0x5A, 0x60, 0x6C)),
             });
@@ -302,7 +327,8 @@ public partial class HistoryWindow : Window
         });
         waitItem.Children.Add(new TextBlock
         {
-            Text = "Waited for you",
+            Text = Loc.T("History.WaitedForYou"),
+            FontFamily = font,
             FontSize = 11,
             Foreground = ThemeManager.ResourceBrush("BrushInk2", WpfColor.FromRgb(0x5A, 0x60, 0x6C)),
         });
@@ -310,8 +336,9 @@ public partial class HistoryWindow : Window
         return panel;
     }
 
-    private static UIElement BuildActionRow(int n, StepRecord s, double scale, WpfBrush[] colors)
+    private static UIElement BuildActionRow(int n, StepRecord s, double scale, WpfBrush[] colors, string[] clockNames)
     {
+        var font = new System.Windows.Media.FontFamily(Loc.UiFontFamilyName);
         var values = new[] { s.See ?? 0, s.Send ?? 0, s.Think ?? 0, s.Act ?? 0, s.App ?? 0, s.Check ?? 0 };
         const double barWidth = 175.0;
 
@@ -320,7 +347,7 @@ public partial class HistoryWindow : Window
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(165) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(18) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(56) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(60) });
 
         var num = new TextBlock
         {
@@ -345,6 +372,7 @@ public partial class HistoryWindow : Window
         cmdStack.Children.Add(new TextBlock
         {
             Text = s.Text,
+            FontFamily = font,
             FontSize = 11,
             Foreground = ThemeManager.ResourceBrush("BrushInk3", WpfColor.FromRgb(0x8C, 0x91, 0x9C)),
             TextTrimming = TextTrimming.CharacterEllipsis,
@@ -374,7 +402,7 @@ public partial class HistoryWindow : Window
             Width = barWidth,
             Height = 10,
             HorizontalAlignment = System.Windows.HorizontalAlignment.Left,
-            ToolTip = string.Join("  ", ClockNames.Zip(values, (name, v) => $"{name} {(int)v} ms")),
+            ToolTip = string.Join("  ", clockNames.Zip(values, (name, v) => $"{name} {(int)v} ms")),
         };
 
         for (var i = 0; i < 6; i++)
@@ -407,7 +435,8 @@ public partial class HistoryWindow : Window
         {
             barWrap.Children.Add(new TextBlock
             {
-                Text = string.Create(CultureInfo.InvariantCulture, $"waited {wMs / 1000.0:F1} s for you"),
+                Text = Loc.F("History.WaitedInline", string.Create(CultureInfo.InvariantCulture, $"{wMs / 1000.0:F1}")),
+                FontFamily = font,
                 FontSize = 9.5,
                 Foreground = ThemeManager.ResourceBrush("BrushHold", WpfColor.FromRgb(0xF2, 0xA6, 0x00)),
                 Margin = new Thickness(0, 2, 0, 0),
@@ -418,8 +447,8 @@ public partial class HistoryWindow : Window
 
         var total = new TextBlock
         {
-            Text = string.Create(CultureInfo.InvariantCulture, $"{s.TotalMs / 1000.0:F2} s"),
-            FontFamily = new System.Windows.Media.FontFamily("Cascadia Mono, Consolas"),
+            Text = Loc.F("Unit.Sec", string.Create(CultureInfo.InvariantCulture, $"{s.TotalMs / 1000.0:F2}")),
+            FontFamily = font,
             FontSize = 11,
             FontWeight = FontWeights.SemiBold,
             Foreground = ThemeManager.ResourceBrush("BrushInk", WpfColor.FromRgb(0x15, 0x17, 0x1C)),
@@ -434,16 +463,18 @@ public partial class HistoryWindow : Window
 
     private static string FormatMeta(TaskRecord t, double waitedMs)
     {
-        var day = t.Started.Date == DateTime.Today ? "Today"
-            : t.Started.Date == DateTime.Today.AddDays(-1) ? "Yesterday"
-            : t.Started.ToString("MMM d", CultureInfo.InvariantCulture);
-        var modeTitle = InputModeExtensions.ParseWire(t.Mode, InputMode.DryRun).Title();
-        var s = string.Create(
-            CultureInfo.InvariantCulture,
-            $"{day} {t.Started:HH:mm} · {modeTitle} · {t.Steps.Count} actions · {t.DurationSeconds:F1} s");
+        var day = t.Started.Date == DateTime.Today ? Loc.T("History.Today")
+            : t.Started.Date == DateTime.Today.AddDays(-1) ? Loc.T("History.Yesterday")
+            : Loc.Current == ResolvedLanguage.En
+                ? t.Started.ToString("MMM d", Loc.Culture)
+                : t.Started.ToString("M月d日", Loc.Culture);
+        var modeTitle = LocalizationCatalog.ModeTitle(Loc.Current, InputModeExtensions.ParseWire(t.Mode, InputMode.DryRun));
+        var timeStr = t.Started.ToString("HH:mm", CultureInfo.InvariantCulture);
+        var durStr = string.Create(CultureInfo.InvariantCulture, $"{t.DurationSeconds:F1}");
+        var s = Loc.F("History.Meta", day, timeStr, modeTitle, t.Steps.Count, durStr);
         if (waitedMs > 0)
         {
-            s += string.Create(CultureInfo.InvariantCulture, $", {waitedMs / 1000.0:F1} s of it waiting for you");
+            s += Loc.F("History.MetaWaitedSuffix", string.Create(CultureInfo.InvariantCulture, $"{waitedMs / 1000.0:F1}"));
         }
         return s;
     }

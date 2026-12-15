@@ -7,6 +7,7 @@ using Freefall.App.Services;
 using Freefall.App.Theme;
 using Freefall.Client;
 using Freefall.Core;
+using Freefall.Core.Localization;
 using WpfApp = System.Windows.Application;
 
 namespace Freefall.App.ViewModels;
@@ -260,6 +261,24 @@ public sealed class AppState : INotifyPropertyChanged, IDisposable
         }
     }
 
+    public AppLanguage LanguageSetting
+    {
+        get => SettingsStore.ParseLanguage(_settings.Language);
+        set
+        {
+            var wire = LocalizationCatalog.ToSettingString(value);
+            if (_settings.Language == wire && Loc.Setting == value) return;
+            _settings.Language = wire;
+            SaveSettings();
+            Loc.Apply(value);
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(StatusLabel));
+            OnPropertyChanged(nameof(ModeNote));
+            OnPropertyChanged(nameof(MissingKeyMessage));
+            NotifyStateChanged();
+        }
+    }
+
     public ConnectionStatus Status
     {
         get => _status;
@@ -324,16 +343,16 @@ public sealed class AppState : INotifyPropertyChanged, IDisposable
     public InputMode EffectiveMode => BrainLaunch.EffectiveMode(_forcedMode ?? Mode, Provider, DriveConsent);
 
     public string ModeNote => BrainLaunch.Provider(Provider).Scripted
-        ? "The Demo model always runs as a dry run: it plans and clicks nothing."
-        : Mode.Note();
+        ? Loc.T("Mode.DemoNote")
+        : LocalizationCatalog.ModeNote(Loc.Current, Mode);
 
     public string StatusLabel => Status switch
     {
-        ConnectionStatus.Off => "Not connected",
-        ConnectionStatus.Connecting => "Connecting",
-        ConnectionStatus.Unreachable => "Not reachable",
-        ConnectionStatus.Connected => Label == BuddyState.Idle ? "Ready" : Label.Word(),
-        _ => "Ready",
+        ConnectionStatus.Off => Loc.T("Status.Off"),
+        ConnectionStatus.Connecting => Loc.T("Status.Connecting"),
+        ConnectionStatus.Unreachable => Loc.T("Status.Unreachable"),
+        ConnectionStatus.Connected => Label == BuddyState.Idle ? Loc.T("Status.Ready") : Label.Word(),
+        _ => Loc.T("Status.Ready"),
     };
 
     public TaskRecord? CurrentTask => Tasks.FirstOrDefault(t => t.State == "active");
@@ -345,7 +364,8 @@ public sealed class AppState : INotifyPropertyChanged, IDisposable
         {
             var p = BrainLaunch.Provider(Provider);
             if (p.KeyAccount is not { } acc || CredentialStore.Has(acc)) return null;
-            return $"{p.Name} needs a key. Paste it in Settings > Models.";
+            var displayName = LocalizationCatalog.ProviderDisplayName(Loc.Current, p.Name);
+            return Loc.F("App.MissingKey", displayName);
         }
     }
 
@@ -375,9 +395,10 @@ public sealed class AppState : INotifyPropertyChanged, IDisposable
             return;
         }
 
-        BrainNote = _brain.Running ? null : "Starting the brain";
+        BrainNote = _brain.Running ? null : Loc.T("Brain.Starting");
         var spec = ProviderSpec;
         var keys = ReadCredentialKeys();
+        _brain.Language = Loc.Current;
         _ = _brain.EnsureAsync(BrainUrl, spec, keys).ContinueWith(t =>
         {
             _dispatcher.BeginInvoke(() =>
@@ -389,7 +410,7 @@ public sealed class AppState : INotifyPropertyChanged, IDisposable
                         OpenSession();
                         break;
                     case BrainOutcome.AlreadyRunning:
-                        BrainNote = _brain.Running ? null : $"Using the brain already running at {BrainUrl}";
+                        BrainNote = _brain.Running ? null : Loc.F("Brain.AlreadyRunningAt", BrainUrl);
                         OpenSession();
                         break;
                     case BrainOutcome.Failed(var why):
@@ -432,7 +453,7 @@ public sealed class AppState : INotifyPropertyChanged, IDisposable
         _session?.Close();
         if (!Uri.TryCreate(BrainUrl, UriKind.Absolute, out var uri))
         {
-            BrainNote = "Invalid brain URL";
+            BrainNote = Loc.T("Brain.InvalidUrl");
             Status = ConnectionStatus.Unreachable;
             return;
         }
@@ -469,7 +490,7 @@ public sealed class AppState : INotifyPropertyChanged, IDisposable
         {
             if (!ReferenceEquals(_session, s)) return;
             LiveDetail = ls.Error ?? (ls.Provider is { } p
-                ? $"{p.Split(':').Last()} · {Math.Round(ls.Fps ?? 1):F0} fps"
+                ? Loc.F("Live.DetailFormat", p.Split(':').Last(), $"{Math.Round(ls.Fps ?? 1):F0}")
                 : null);
             if (!ls.On && Live) EndLive(notify: false);
         });
@@ -510,7 +531,7 @@ public sealed class AppState : INotifyPropertyChanged, IDisposable
     {
         if (MissingKeyMessage is { } missing)
         {
-            DemoResultText = missing + " Or pick the Demo model.";
+            DemoResultText = missing + Loc.T("App.MissingKeyDemoSuffix");
             DemoState = DemoRunState.Failed;
             return;
         }
@@ -521,7 +542,7 @@ public sealed class AppState : INotifyPropertyChanged, IDisposable
         _demoTaskId = null;
         _forcedMode = InputMode.DryRun;
         _pendingText.Clear();
-        _pendingText.Add("Find the most obvious button on screen and say what it does. Dry run: do not change anything.");
+        _pendingText.Add(Loc.T("Onboarding.Try.Prompt"));
         Connect();
     }
 
@@ -534,13 +555,15 @@ public sealed class AppState : INotifyPropertyChanged, IDisposable
         DemoPlanned = planned;
         if (t.State == "done")
         {
-            DemoResultText = (string.IsNullOrEmpty(_demoSaid) ? "" : $"\u201C{_demoSaid}\u201D\n")
-                + $"Planned {planned} step{(planned == 1 ? "" : "s")}. Nothing was clicked or typed.";
+            var quoted = string.IsNullOrEmpty(_demoSaid) ? "" : $"\u201C{_demoSaid}\u201D\n";
+            DemoResultText = planned == 1
+                ? Loc.F("Onboarding.Try.PlannedOne", quoted)
+                : Loc.F("Onboarding.Try.PlannedMany", quoted, planned);
             DemoState = DemoRunState.Done;
         }
         else
         {
-            DemoResultText = t.Notes?.LastOrDefault() ?? "The dry run stopped before it finished.";
+            DemoResultText = t.Notes?.LastOrDefault() ?? Loc.T("Onboarding.Try.StoppedEarly");
             DemoState = DemoRunState.Failed;
         }
         _forcedMode = null;
@@ -568,11 +591,11 @@ public sealed class AppState : INotifyPropertyChanged, IDisposable
         }
         catch
         {
-            Overlay.ShowError("Microphone unavailable");
+            Overlay.ShowError(Loc.T("Error.MicUnavailable"));
             return;
         }
         Live = true;
-        LiveDetail = "Starting";
+        LiveDetail = Loc.T("Live.Starting");
         if (_session is not null && Status == ConnectionStatus.Connected)
         {
             _session.StartLive(LiveProvider);
@@ -608,7 +631,7 @@ public sealed class AppState : INotifyPropertyChanged, IDisposable
         }
         catch
         {
-            Overlay.ShowError("Microphone unavailable");
+            Overlay.ShowError(Loc.T("Error.MicUnavailable"));
         }
     }
 
@@ -710,53 +733,54 @@ public sealed class AppState : INotifyPropertyChanged, IDisposable
         s._settings.Provider = "Demo";
         s._settings.Model = "demo";
         s._settings.Countdown = 3;
+        s._settings.Language = LocalizationCatalog.ToSettingString(Loc.Setting);
 
         var nowTask = new TaskRecord
         {
             Id = "101",
-            Title = "Search for Jev",
+            Title = Loc.T("Sample.NowTitle"),
             State = "active",
             Started = DateTime.Now.AddSeconds(-7),
             Mode = "background",
             Steps =
             [
-                new StepRecord { Id = "c1", Line = "say \"search for Jev\"", Text = "Heard \"search for Jev\"", Status = StepStatus.Done, Think = 900 },
-                new StepRecord { Id = "c2", Line = "click 410 180", Text = "Clicked the search field", Status = StepStatus.Done, See = 60, Send = 40, Think = 760, Act = 120, App = 90, Check = 40 },
-                new StepRecord { Id = "c3", Line = "type \"Jev\"", Text = "Typed \"Jev\"", Status = StepStatus.Done, See = 50, Send = 35, Think = 540, Act = 95, App = 55, Check = 25 },
-                new StepRecord { Id = "c4", Line = "click 580 180", Text = "Press Search", Status = StepStatus.Waiting },
-                new StepRecord { Id = "c5", Line = "inspect 300 240 420 200", Text = "Check the results", Status = StepStatus.Todo },
+                new StepRecord { Id = "c1", Line = "say \"search for Jev\"", Text = Loc.T("Sample.NowStep1"), Status = StepStatus.Done, Think = 900 },
+                new StepRecord { Id = "c2", Line = "click 410 180", Text = Loc.T("Sample.NowStep2"), Status = StepStatus.Done, See = 60, Send = 40, Think = 760, Act = 120, App = 90, Check = 40 },
+                new StepRecord { Id = "c3", Line = "type \"Jev\"", Text = Loc.T("Sample.NowStep3"), Status = StepStatus.Done, See = 50, Send = 35, Think = 540, Act = 95, App = 55, Check = 25 },
+                new StepRecord { Id = "c4", Line = "click 580 180", Text = Loc.T("Sample.NowStep4"), Status = StepStatus.Waiting },
+                new StepRecord { Id = "c5", Line = "inspect 300 240 420 200", Text = Loc.T("Sample.NowStep5"), Status = StepStatus.Todo },
             ],
         };
 
         var doneToday = new TaskRecord
         {
             Id = "100",
-            Title = "Open Downloads and sort by date",
+            Title = Loc.T("Sample.DoneTodayTitle"),
             State = "done",
             Started = DateTime.Now.AddMinutes(-18),
             Ended = DateTime.Now.AddMinutes(-18).AddSeconds(4.2),
             Mode = "background",
-            Notes = ["Opened Downloads folder and switched list view to Date Modified descending."],
+            Notes = [Loc.T("Sample.DoneTodayNote")],
             Steps =
             [
-                new StepRecord { Id = "d1", Line = "press win+e", Text = "Pressed win+e", Status = StepStatus.Done, See = 45, Send = 30, Think = 620, Act = 110, App = 340, Check = 80 },
-                new StepRecord { Id = "d2", Line = "click 220 340", Text = "Clicked Downloads", Status = StepStatus.Done, See = 40, Send = 28, Think = 580, Act = 95, App = 210, Check = 65 },
-                new StepRecord { Id = "d3", Line = "click 620 140", Text = "Sorted by Date Modified", Status = StepStatus.Done, See = 42, Send = 30, Think = 610, Act = 1200, App = 190, Check = 70, WaitedMs = 950 },
+                new StepRecord { Id = "d1", Line = "press win+e", Text = Loc.T("Sample.DoneTodayStep1"), Status = StepStatus.Done, See = 45, Send = 30, Think = 620, Act = 110, App = 340, Check = 80 },
+                new StepRecord { Id = "d2", Line = "click 220 340", Text = Loc.T("Sample.DoneTodayStep2"), Status = StepStatus.Done, See = 40, Send = 28, Think = 580, Act = 95, App = 210, Check = 65 },
+                new StepRecord { Id = "d3", Line = "click 620 140", Text = Loc.T("Sample.DoneTodayStep3"), Status = StepStatus.Done, See = 42, Send = 30, Think = 610, Act = 1200, App = 190, Check = 70, WaitedMs = 950 },
             ],
         };
 
         var doneYesterday = new TaskRecord
         {
             Id = "99",
-            Title = "Reply to Maya's email with Tuesday slots",
+            Title = Loc.T("Sample.DoneYesterdayTitle"),
             State = "done",
             Started = DateTime.Now.AddDays(-1).AddHours(-2),
             Ended = DateTime.Now.AddDays(-1).AddHours(-2).AddSeconds(8.5),
             Mode = "dry-run",
             Steps =
             [
-                new StepRecord { Id = "y1", Line = "click 510 210", Text = "Clicked Reply", Status = StepStatus.Done, See = 50, Send = 35, Think = 840, Act = 110, App = 180, Check = 50 },
-                new StepRecord { Id = "y2", Line = "type \"Tuesday 2pm or 4pm works for me.\"", Text = "Typed \"Tuesday 2pm or 4pm works...\"", Status = StepStatus.Done, See = 40, Send = 30, Think = 710, Act = 180, App = 120, Check = 40 },
+                new StepRecord { Id = "y1", Line = "click 510 210", Text = Loc.T("Sample.DoneYesterdayStep1"), Status = StepStatus.Done, See = 50, Send = 35, Think = 840, Act = 110, App = 180, Check = 50 },
+                new StepRecord { Id = "y2", Line = "type \"Tuesday 2pm or 4pm works for me.\"", Text = Loc.T("Sample.DoneYesterdayStep2"), Status = StepStatus.Done, See = 40, Send = 30, Think = 710, Act = 180, App = 120, Check = 40 },
             ],
         };
 

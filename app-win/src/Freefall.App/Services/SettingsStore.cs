@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Freefall.App.Theme;
 using Freefall.Client;
 using Freefall.Core;
+using Freefall.Core.Localization;
 
 namespace Freefall.App.Services;
 
@@ -56,6 +57,9 @@ public sealed class AppSettingsData
 
     [JsonPropertyName("theme_mode")]
     public string ThemeMode { get; set; } = "System";
+
+    [JsonPropertyName("language")]
+    public string Language { get; set; } = "system";
 }
 
 public static class SettingsStore
@@ -95,4 +99,6 @@ public static class SettingsStore
         "Dark" => AppThemeMode.Dark,
         _ => AppThemeMode.System,
     };
+
+    public static AppLanguage ParseLanguage(string? s) => LocalizationCatalog.ParseSetting(s);
 }

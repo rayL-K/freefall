@@ -35,7 +35,7 @@
 
         <ctrl:DropMarkControl Grid.Column="0" Width="17" Height="17" Margin="0,0,8,0" VerticalAlignment="Center"/>
         <TextBlock Grid.Column="1" Text="Freefall"
-                   FontFamily="Segoe UI Variable Text, Segoe UI"
+                   FontFamily="{DynamicResource FontUi}"
                    FontSize="13.5" FontWeight="SemiBold"
                    Foreground="{DynamicResource BrushInk}"
                    VerticalAlignment="Center"/>
@@ -43,14 +43,14 @@
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
           <Ellipse x:Name="StatusDot" Width="6" Height="6" Margin="0,0,5,0" VerticalAlignment="Center"
                    Fill="{DynamicResource BrushLanded}"/>
-          <TextBlock x:Name="StatusLabelText" Text="Ready"
-                     FontFamily="Segoe UI Variable Text, Segoe UI"
+          <TextBlock x:Name="StatusLabelText" Text="{DynamicResource Str.Status.Ready}"
+                     FontFamily="{DynamicResource FontUi}"
                      FontSize="11.5" FontWeight="Medium"
                      Foreground="{DynamicResource BrushInk2}"
                      VerticalAlignment="Center"/>
         </StackPanel>
 
-        <Button Grid.Column="3" Width="24" Height="24" Click="OnSettingsClick" Cursor="Hand" ToolTip="Settings">
+        <Button Grid.Column="3" Width="24" Height="24" Click="OnSettingsClick" Cursor="Hand" ToolTip="{DynamicResource Str.Popover.SettingsTip}">
           <Button.Template>
             <ControlTemplate TargetType="Button">
               <Border x:Name="Bg" CornerRadius="6" Background="Transparent">
@@ -80,13 +80,13 @@
               Fill="{DynamicResource BrushCutaway}"
               Data="M1,21H23L12,2L1,21ZM13,18H11V16H13V18ZM13,14H11V10H13V14Z"/>
         <TextBlock x:Name="BrainNoteText" Grid.Column="1"
-                   FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12"
+                   FontFamily="{DynamicResource FontUi}" FontSize="12"
                    Foreground="{DynamicResource BrushInk2}" TextWrapping="Wrap"/>
-        <Button x:Name="RetryButton" Grid.Column="2" Content="Retry" Margin="8,0,0,0"
+        <Button x:Name="RetryButton" Grid.Column="2" Content="{DynamicResource Str.Common.Retry}" Margin="8,0,0,0"
                 VerticalAlignment="Top" Click="OnRetryClick" Cursor="Hand">
           <Button.Template>
             <ControlTemplate TargetType="Button">
-              <TextBlock Text="{TemplateBinding Content}" FontSize="12" FontWeight="SemiBold"
+              <TextBlock Text="{TemplateBinding Content}" FontFamily="{DynamicResource FontUi}" FontSize="12" FontWeight="SemiBold"
                          Foreground="{DynamicResource BrushCanopy}"/>
             </ControlTemplate>
           </Button.Template>
@@ -106,7 +106,7 @@
           </Grid.ColumnDefinitions>
 
           <Button Grid.Column="0" Width="28" Height="28" Click="OnMicClick" Cursor="Hand" Margin="0,0,8,0"
-                  ToolTip="Push to talk">
+                  ToolTip="{DynamicResource Str.Popover.MicTip}">
             <Button.Template>
               <ControlTemplate TargetType="Button">
                 <ContentPresenter/>
@@ -124,13 +124,13 @@
 
           <Grid Grid.Column="1" VerticalAlignment="Center">
             <TextBlock x:Name="AskPlaceholder"
-                       Text="Ask Freefall to do something"
-                       FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+                       Text="{DynamicResource Str.Popover.AskPlaceholder}"
+                       FontFamily="{DynamicResource FontUi}" FontSize="13"
                        Foreground="{DynamicResource BrushInk3}"
                        IsHitTestVisible="False" VerticalAlignment="Center"/>
             <TextBox x:Name="AskTextBox"
                      Background="Transparent" BorderThickness="0"
-                     FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+                     FontFamily="{DynamicResource FontUi}" FontSize="13"
                      Foreground="{DynamicResource BrushInk}"
                      CaretBrush="{DynamicResource BrushCanopy}"
                      VerticalContentAlignment="Center"
@@ -161,10 +161,10 @@
           <Ellipse x:Name="LiveDot" Grid.Column="0" Width="6" Height="6" Margin="0,0,8,0"
                    VerticalAlignment="Center" Fill="{DynamicResource BrushInk3}"/>
           <StackPanel Grid.Column="1">
-            <TextBlock Text="Live" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" FontWeight="SemiBold"
+            <TextBlock Text="{DynamicResource Str.Popover.LiveTitle}" FontFamily="{DynamicResource FontUi}" FontSize="12" FontWeight="SemiBold"
                        Foreground="{DynamicResource BrushInk}"/>
-            <TextBlock x:Name="LiveSubText" Text="Talk while it watches and acts"
-                       FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="11"
+            <TextBlock x:Name="LiveSubText" Text="{DynamicResource Str.Popover.LiveSub}"
+                       FontFamily="{DynamicResource FontUi}" FontSize="11"
                        Foreground="{DynamicResource BrushInk2}" TextTrimming="CharacterEllipsis"/>
           </StackPanel>
           <ToggleButton x:Name="LiveToggle" Grid.Column="2" Click="OnLiveToggleClick" Cursor="Hand" VerticalAlignment="Center">
@@ -197,14 +197,14 @@
               <ColumnDefinition Width="*"/>
               <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
-            <Button x:Name="SegDryRun" Grid.Column="0" Content="Dry-run" Click="OnSelectDryRun" Cursor="Hand"/>
-            <Button x:Name="SegBackground" Grid.Column="1" Content="Background" Click="OnSelectBackground" Cursor="Hand"/>
-            <Button x:Name="SegDrive" Grid.Column="2" Content="Drive" Click="OnSelectDrive" Cursor="Hand"/>
+            <Button x:Name="SegDryRun" Grid.Column="0" Click="OnSelectDryRun" Cursor="Hand"/>
+            <Button x:Name="SegBackground" Grid.Column="1" Click="OnSelectBackground" Cursor="Hand"/>
+            <Button x:Name="SegDrive" Grid.Column="2" Click="OnSelectDrive" Cursor="Hand"/>
           </Grid>
         </Border>
 
         <TextBlock x:Name="ModeNoteText" Margin="0,7,0,0"
-                   FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12"
+                   FontFamily="{DynamicResource FontUi}" FontSize="12"
                    Foreground="{DynamicResource BrushInk2}" TextWrapping="Wrap"/>
       </StackPanel>
 
@@ -212,7 +212,7 @@
       <StackPanel x:Name="NowSection" Visibility="Collapsed">
         <Rectangle Height="1" Fill="{DynamicResource BrushHairline}"/>
         <StackPanel Margin="14">
-          <TextBlock Text="Now" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="11" FontWeight="Medium"
+          <TextBlock Text="{DynamicResource Str.Popover.Now}" FontFamily="{DynamicResource FontUi}" FontSize="11" FontWeight="Medium"
                      Foreground="{DynamicResource BrushInk3}" Margin="0,0,0,8"/>
           <Border CornerRadius="10" Padding="10" Background="{DynamicResource BrushSurfaceSunken}">
             <StackPanel>
@@ -223,7 +223,7 @@
                   <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Name="NowTitleText" Grid.Column="0"
-                           FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" FontWeight="SemiBold"
+                           FontFamily="{DynamicResource FontUi}" FontSize="13" FontWeight="SemiBold"
                            Foreground="{DynamicResource BrushInk}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                 <TextBlock x:Name="NowElapsedText" Grid.Column="1" Margin="8,0,8,0"
                            FontFamily="Cascadia Mono, Consolas" FontSize="11"
@@ -236,7 +236,7 @@
                               BorderBrush="{DynamicResource BrushHairlineStrong}" BorderThickness="0.8">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                           <Border Width="7" Height="7" CornerRadius="1.5" Background="{DynamicResource BrushCutaway}" Margin="0,0,5,0"/>
-                          <TextBlock Text="Stop" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" FontWeight="SemiBold"
+                          <TextBlock Text="{DynamicResource Str.Common.Stop}" FontFamily="{DynamicResource FontUi}" FontSize="12" FontWeight="SemiBold"
                                      Foreground="{DynamicResource BrushInk}"/>
                         </StackPanel>
                       </Border>
@@ -264,19 +264,19 @@
       <Rectangle Height="1" Fill="{DynamicResource BrushHairline}"/>
       <StackPanel Margin="14">
         <Grid Margin="0,0,0,6">
-          <TextBlock Text="Recent" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="11" FontWeight="Medium"
+          <TextBlock Text="{DynamicResource Str.Popover.Recent}" FontFamily="{DynamicResource FontUi}" FontSize="11" FontWeight="Medium"
                      Foreground="{DynamicResource BrushInk3}"/>
-          <Button Content="See all" HorizontalAlignment="Right" Click="OnHistoryClick" Cursor="Hand">
+          <Button Content="{DynamicResource Str.Popover.SeeAll}" HorizontalAlignment="Right" Click="OnHistoryClick" Cursor="Hand">
             <Button.Template>
               <ControlTemplate TargetType="Button">
-                <TextBlock Text="{TemplateBinding Content}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12"
+                <TextBlock Text="{TemplateBinding Content}" FontFamily="{DynamicResource FontUi}" FontSize="12"
                            Foreground="{DynamicResource BrushInk2}"/>
               </ControlTemplate>
             </Button.Template>
           </Button>
         </Grid>
-        <TextBlock x:Name="RecentEmptyText" Text="Nothing yet. Ask for something above."
-                   FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12"
+        <TextBlock x:Name="RecentEmptyText" Text="{DynamicResource Str.Popover.RecentEmpty}"
+                   FontFamily="{DynamicResource FontUi}" FontSize="12"
                    Foreground="{DynamicResource BrushInk2}" Height="26" Padding="0,4,0,0"/>
         <StackPanel x:Name="RecentListPanel"/>
       </StackPanel>
@@ -285,25 +285,25 @@
       <Rectangle Height="1" Fill="{DynamicResource BrushHairline}"/>
       <Grid Margin="14,9,14,10">
         <StackPanel Orientation="Horizontal">
-          <Button Content="History" Margin="0,0,14,0" Click="OnHistoryClick" Cursor="Hand">
+          <Button Content="{DynamicResource Str.Popover.History}" Margin="0,0,14,0" Click="OnHistoryClick" Cursor="Hand">
             <Button.Template>
               <ControlTemplate TargetType="Button">
-                <TextBlock Text="{TemplateBinding Content}" FontSize="12" Foreground="{DynamicResource BrushInk2}"/>
+                <TextBlock Text="{TemplateBinding Content}" FontFamily="{DynamicResource FontUi}" FontSize="12" Foreground="{DynamicResource BrushInk2}"/>
               </ControlTemplate>
             </Button.Template>
           </Button>
-          <Button Content="Settings" Click="OnSettingsClick" Cursor="Hand">
+          <Button Content="{DynamicResource Str.Popover.Settings}" Click="OnSettingsClick" Cursor="Hand">
             <Button.Template>
               <ControlTemplate TargetType="Button">
-                <TextBlock Text="{TemplateBinding Content}" FontSize="12" Foreground="{DynamicResource BrushInk2}"/>
+                <TextBlock Text="{TemplateBinding Content}" FontFamily="{DynamicResource FontUi}" FontSize="12" Foreground="{DynamicResource BrushInk2}"/>
               </ControlTemplate>
             </Button.Template>
           </Button>
         </StackPanel>
-        <Button Content="Quit" HorizontalAlignment="Right" Click="OnQuitClick" Cursor="Hand">
+        <Button Content="{DynamicResource Str.Popover.Quit}" HorizontalAlignment="Right" Click="OnQuitClick" Cursor="Hand">
           <Button.Template>
             <ControlTemplate TargetType="Button">
-              <TextBlock Text="{TemplateBinding Content}" FontSize="12" Foreground="{DynamicResource BrushInk2}"/>
+              <TextBlock Text="{TemplateBinding Content}" FontFamily="{DynamicResource FontUi}" FontSize="12" Foreground="{DynamicResource BrushInk2}"/>
             </ControlTemplate>
           </Button.Template>
         </Button>

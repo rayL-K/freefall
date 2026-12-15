@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Freefall.Core.Localization;
 
 namespace Freefall.Core;
 
@@ -142,12 +143,18 @@ public static class BrainLaunch
     public const string NotInstalledMessage =
         "Freefall could not find its brain. In the Freefall folder, run: pwsh -File scripts/install.ps1";
 
-    public static string ExplainLogTail(string logTail, int port)
+    public static string NotInstalledMessageFor(ResolvedLanguage lang) =>
+        LocalizationCatalog.Get(lang, "Brain.NotInstalled");
+
+    public static string ExplainLogTail(string logTail, int port) =>
+        ExplainLogTail(logTail, port, ResolvedLanguage.En);
+
+    public static string ExplainLogTail(string logTail, int port, ResolvedLanguage lang)
     {
         if (logTail.Contains("No module named", StringComparison.Ordinal)
             || logTail.Contains("ModuleNotFoundError", StringComparison.Ordinal))
         {
-            return "The brain's Python setup is incomplete. In the Freefall folder, run: pwsh -File scripts/install.ps1";
+            return LocalizationCatalog.Get(lang, "Brain.ErrPythonIncomplete");
         }
         if (logTail.Contains("already in use", StringComparison.OrdinalIgnoreCase)
             || logTail.Contains("Address already in use", StringComparison.OrdinalIgnoreCase)
@@ -155,24 +162,24 @@ public static class BrainLaunch
             || logTail.Contains("10048", StringComparison.Ordinal)
             || logTail.Contains("Only one usage of each socket address", StringComparison.OrdinalIgnoreCase))
         {
-            return $"Port {port} is taken by another program. Quit it, or change the brain URL in Settings.";
+            return LocalizationCatalog.Format(lang, "Brain.ErrPortTaken", port);
         }
         if (logTail.Contains("must be private", StringComparison.Ordinal))
         {
-            return "The folder ~/.freefall permissions are too open.";
+            return LocalizationCatalog.Get(lang, "Brain.ErrFolderPerms");
         }
         if (logTail.Contains("requires a different Python", StringComparison.Ordinal)
             || logTail.Contains("SyntaxError", StringComparison.Ordinal))
         {
-            return "The brain needs Python 3.11 or newer. Run: pwsh -File scripts/install.ps1";
+            return LocalizationCatalog.Get(lang, "Brain.ErrPythonVersion");
         }
         var last = logTail.Split('\n')
             .Select(l => l.Trim())
             .LastOrDefault(l => l.Length > 0);
         if (!string.IsNullOrEmpty(last))
         {
-            return $"The brain stopped: {(last.Length > 160 ? last[..160] : last)}";
+            return LocalizationCatalog.Format(lang, "Brain.ErrStopped", last.Length > 160 ? last[..160] : last);
         }
-        return "The brain did not start. See %LOCALAPPDATA%\\Freefall\\Logs\\brain.log";
+        return LocalizationCatalog.Get(lang, "Brain.ErrNotStarted");
     }
 }

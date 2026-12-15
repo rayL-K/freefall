@@ -1,7 +1,7 @@
 <Window x:Class="Freefall.App.Views.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Freefall Settings"
+        Title="{DynamicResource Str.Settings.WindowTitle}"
         Width="720"
         Height="540"
         WindowStyle="None"
@@ -31,8 +31,8 @@
       <!-- Left sidebar -->
       <Border Grid.Column="0" Background="{DynamicResource BrushSidebar}" MouseLeftButtonDown="OnHeaderDrag">
         <StackPanel Margin="10,16,10,12">
-          <TextBlock Text="Settings"
-                     FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12" FontWeight="SemiBold"
+          <TextBlock Text="{DynamicResource Str.Settings.SidebarHeader}"
+                     FontFamily="{DynamicResource FontUi}" FontSize="12" FontWeight="SemiBold"
                      Foreground="{DynamicResource BrushInk3}" Margin="8,0,0,10"/>
           <StackPanel x:Name="SidebarPanel"/>
         </StackPanel>
@@ -49,10 +49,10 @@
 
         <Grid Grid.Row="0" MouseLeftButtonDown="OnHeaderDrag" Margin="20,0,14,0">
           <TextBlock x:Name="PaneTitleText"
-                     FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="16" FontWeight="SemiBold"
+                     FontFamily="{DynamicResource FontUi}" FontSize="16" FontWeight="SemiBold"
                      Foreground="{DynamicResource BrushInk}" VerticalAlignment="Center"/>
           <Button Width="26" Height="26" HorizontalAlignment="Right" VerticalAlignment="Center"
-                  Click="OnCloseClick" Cursor="Hand" ToolTip="Close">
+                  Click="OnCloseClick" Cursor="Hand" ToolTip="{DynamicResource Str.Common.Close}">
             <Button.Template>
               <ControlTemplate TargetType="Button">
                 <Border x:Name="Bg" CornerRadius="6" Background="Transparent">

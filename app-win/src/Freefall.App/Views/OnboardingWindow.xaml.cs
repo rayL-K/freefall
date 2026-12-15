@@ -8,10 +8,12 @@ using System.Windows.Media;
 using System.Windows.Media.Effects;
 using System.Windows.Shapes;
 using Freefall.App.Controls;
+using Freefall.App.Services;
 using Freefall.App.Theme;
 using Freefall.App.ViewModels;
 using Freefall.Client;
 using Freefall.Core;
+using Freefall.Core.Localization;
 using WpfColor = System.Windows.Media.Color;
 using WpfPoint = System.Windows.Point;
 using WpfShapes = System.Windows.Shapes;
@@ -32,6 +34,7 @@ public partial class OnboardingWindow : Window
     private readonly Action _onFinished;
     private PageStep _page;
     private bool _suppressCombo;
+    private bool _suppressLang;
 
     public OnboardingWindow(AppState state, Action onFinished, PageStep initialPage = PageStep.Microphone)
     {
@@ -40,14 +43,9 @@ public partial class OnboardingWindow : Window
         _page = initialPage;
         InitializeComponent();
 
-        _suppressCombo = true;
-        foreach (var p in BrainLaunch.Providers)
-        {
-            ProviderCombo.Items.Add(p.Name);
-        }
-        ProviderCombo.SelectedItem = BrainLaunch.Provider(_state.Provider).Name;
+        PopulateLangCombo();
+        PopulateProviderCombo();
         ModelBox.Text = _state.Model;
-        _suppressCombo = false;
 
         ApplyPrimaryStyle(MicContinueBtn);
         ApplySecondaryStyle(OpenMicSettingsBtn);
@@ -59,6 +57,51 @@ public partial class OnboardingWindow : Window
         ApplyPrimaryStyle(FinishBtn);
 
         _state.PropertyChanged += OnStateChanged;
+        Loc.LanguageChanged += OnLanguageChanged;
+        Closed += (_, _) =>
+        {
+            _state.PropertyChanged -= OnStateChanged;
+            Loc.LanguageChanged -= OnLanguageChanged;
+        };
+        RenderPage();
+    }
+
+    private void PopulateLangCombo()
+    {
+        _suppressLang = true;
+        LangCombo.Items.Clear();
+        var options = new ComboOption<AppLanguage>[]
+        {
+            new(AppLanguage.System, Loc.T("Lang.System")),
+            new(AppLanguage.ZhHans, Loc.T("Lang.ZhHans")),
+            new(AppLanguage.ZhHant, Loc.T("Lang.ZhHant")),
+            new(AppLanguage.En, Loc.T("Lang.En")),
+        };
+        foreach (var opt in options) LangCombo.Items.Add(opt);
+        LangCombo.SelectedItem = options.FirstOrDefault(o => o.Value == _state.LanguageSetting) ?? options[0];
+        _suppressLang = false;
+    }
+
+    private void PopulateProviderCombo()
+    {
+        _suppressCombo = true;
+        ProviderCombo.Items.Clear();
+        var chosen = BrainLaunch.Provider(_state.Provider).Name;
+        ComboOption<string>? match = null;
+        foreach (var p in BrainLaunch.Providers)
+        {
+            var opt = new ComboOption<string>(p.Name, LocalizationCatalog.ProviderDisplayName(Loc.Current, p.Name));
+            ProviderCombo.Items.Add(opt);
+            if (p.Name == chosen) match = opt;
+        }
+        ProviderCombo.SelectedItem = match;
+        _suppressCombo = false;
+    }
+
+    private void OnLanguageChanged()
+    {
+        PopulateLangCombo();
+        PopulateProviderCombo();
         RenderPage();
     }
 
@@ -83,34 +126,41 @@ public partial class OnboardingWindow : Window
         switch (_page)
         {
             case PageStep.Microphone:
-                TitleText.Text = "Let Freefall hear you";
-                BodyText.Text = "Freefall listens only while you hold the talk keys. Audio goes to the model you pick and nowhere else.";
+                TitleText.Text = Loc.T("Onboarding.Mic.Title");
+                BodyText.Text = Loc.T("Onboarding.Mic.Body");
                 var hasMic = MicStreamer.HasMicrophone;
                 MicCheckDot.Fill = hasMic
                     ? ThemeManager.ResourceBrush("BrushLanded", WpfColor.FromRgb(0x1F, 0xA9, 0x71))
                     : ThemeManager.ResourceBrush("BrushHold", WpfColor.FromRgb(0xF2, 0xA6, 0x00));
                 MicStatusText.Text = hasMic
-                    ? "Microphone device detected and ready."
-                    : "No microphone detected yet. You can still type commands or open Windows Microphone privacy settings.";
+                    ? Loc.T("Onboarding.Mic.Ready")
+                    : Loc.T("Onboarding.Mic.Missing");
                 break;
 
             case PageStep.Model:
-                TitleText.Text = "Pick a model";
-                BodyText.Text = "Any provider works. Your key goes to Windows Credential Manager and is handed only to the local brain.";
+                TitleText.Text = Loc.T("Onboarding.Model.Title");
+                BodyText.Text = Loc.T("Onboarding.Model.Body");
                 var chosen = BrainLaunch.Provider(_state.Provider);
                 _suppressCombo = true;
-                ProviderCombo.SelectedItem = chosen.Name;
+                for (var i = 0; i < ProviderCombo.Items.Count; i++)
+                {
+                    if (ProviderCombo.Items[i] is ComboOption<string> opt && opt.Value == chosen.Name)
+                    {
+                        ProviderCombo.SelectedIndex = i;
+                        break;
+                    }
+                }
                 if (ModelBox.Text != _state.Model) ModelBox.Text = _state.Model;
                 _suppressCombo = false;
 
-                KeyHintText.Text = chosen.KeyHint;
+                KeyHintText.Text = LocalizationCatalog.ProviderKeyHint(Loc.Current, chosen.Vendor);
                 if (chosen.KeyAccount is { } acc)
                 {
                     KeyRow.Visibility = Visibility.Visible;
                     var hasKey = CredentialStore.Has(acc);
                     KeySavedRow.Visibility = hasKey ? Visibility.Visible : Visibility.Collapsed;
                     KeyInputRow.Visibility = hasKey ? Visibility.Collapsed : Visibility.Visible;
-                    KeySavedText.Text = $"{acc} saved in Credential Manager";
+                    KeySavedText.Text = Loc.F("Onboarding.Model.KeySaved", acc);
                     UseDemoLink.Visibility = hasKey ? Visibility.Collapsed : Visibility.Visible;
                 }
                 else
@@ -121,29 +171,37 @@ public partial class OnboardingWindow : Window
                 break;
 
             case PageStep.TryIt:
-                TitleText.Text = "Try a dry run";
-                BodyText.Text = "Freefall looks at your screen and plans its steps. Dry run: it shows where it would act and clicks nothing.";
+                TitleText.Text = Loc.T("Onboarding.Try.Title");
+                BodyText.Text = Loc.T("Onboarding.Try.Body");
                 switch (_state.DemoState)
                 {
                     case DemoRunState.Idle:
-                        DryRunStatusText.Text = $"Model: {_state.ProviderSpec}";
+                        DryRunStatusText.Text = Loc.F("Onboarding.Try.ModelLine", _state.ProviderSpec);
                         RunDryRunBtn.Visibility = Visibility.Visible;
+                        RunDryRunBtn.Content = Loc.T("Onboarding.Try.Run");
+                        ApplyPrimaryStyle(RunDryRunBtn);
                         RunDryRunBtn.IsEnabled = true;
                         DryRunNextBtn.Visibility = Visibility.Collapsed;
                         break;
                     case DemoRunState.Running:
-                        DryRunStatusText.Text = _state.BrainNote ?? (_state.Status == ConnectionStatus.Connected ? "Planning on your screen..." : "Connecting to brain...");
+                        DryRunStatusText.Text = _state.BrainNote ?? (_state.Status == ConnectionStatus.Connected
+                            ? Loc.T("Onboarding.Try.Planning")
+                            : Loc.T("Onboarding.Try.Connecting"));
+                        RunDryRunBtn.Content = Loc.T("Onboarding.Try.Run");
+                        ApplyPrimaryStyle(RunDryRunBtn);
                         RunDryRunBtn.IsEnabled = false;
                         break;
                     case DemoRunState.Done:
                         DryRunStatusText.Text = _state.DemoResultText;
-                        RunDryRunBtn.Content = "Run again";
+                        RunDryRunBtn.Content = Loc.T("Onboarding.Try.RunAgain");
                         RunDryRunBtn.IsEnabled = true;
                         ApplySecondaryStyle(RunDryRunBtn);
                         DryRunNextBtn.Visibility = Visibility.Visible;
                         break;
                     case DemoRunState.Failed:
                         DryRunStatusText.Text = _state.DemoResultText;
+                        RunDryRunBtn.Content = Loc.T("Onboarding.Try.Run");
+                        ApplyPrimaryStyle(RunDryRunBtn);
                         RunDryRunBtn.IsEnabled = true;
                         DryRunNextBtn.Visibility = Visibility.Collapsed;
                         break;
@@ -151,8 +209,8 @@ public partial class OnboardingWindow : Window
                 break;
 
             case PageStep.SayHi:
-                TitleText.Text = "Say hi";
-                BodyText.Text = $"Hold {_state.TalkHotkeyLabel} and say hello. Let go when you are done.";
+                TitleText.Text = Loc.T("Onboarding.SayHi.Title");
+                BodyText.Text = Loc.F("Onboarding.SayHi.Body", _state.TalkHotkeyLabel);
                 CapModText.Text = _state.TalkHotkey switch
                 {
                     TalkHotkey.AltSpace => "Alt",
@@ -193,7 +251,8 @@ public partial class OnboardingWindow : Window
         }
         ProgressRow.Children.Add(new TextBlock
         {
-            Text = $"Step {(int)_page + 1} of 4",
+            Text = Loc.F("Onboarding.StepOf", (int)_page + 1),
+            FontFamily = new System.Windows.Media.FontFamily(Loc.UiFontFamilyName),
             FontSize = 11,
             FontWeight = FontWeights.Medium,
             Foreground = ThemeManager.ResourceBrush("BrushInk3", WpfColor.FromRgb(0x8C, 0x91, 0x9C)),
@@ -247,7 +306,8 @@ public partial class OnboardingWindow : Window
                         BorderThickness = new Thickness(on ? 2 : 0),
                         Child = new TextBlock
                         {
-                            Text = name,
+                            Text = LocalizationCatalog.ProviderDisplayName(Loc.Current, name),
+                            FontFamily = new System.Windows.Media.FontFamily(Loc.UiFontFamilyName),
                             FontSize = 12,
                             FontWeight = FontWeights.SemiBold,
                             Foreground = new SolidColorBrush(WpfColor.FromArgb(200, 0, 0, 0)),
@@ -281,7 +341,8 @@ public partial class OnboardingWindow : Window
                         {
                             new TextBlock
                             {
-                                Text = "DRY RUN",
+                                Text = Loc.T("Onboarding.DryRunBadge"),
+                                FontFamily = new System.Windows.Media.FontFamily(Loc.UiFontFamilyName),
                                 FontSize = 10,
                                 FontWeight = FontWeights.Bold,
                                 Foreground = new SolidColorBrush(WpfColor.FromRgb(0xFF, 0x62, 0x33)),
@@ -335,6 +396,7 @@ public partial class OnboardingWindow : Window
         var cp = new FrameworkElementFactory(typeof(ContentPresenter));
         cp.SetValue(HorizontalAlignmentProperty, System.Windows.HorizontalAlignment.Center);
         cp.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+        cp.SetResourceReference(TextElement.FontFamilyProperty, "FontUi");
         cp.SetValue(TextElement.ForegroundProperty, System.Windows.Media.Brushes.White);
         cp.SetValue(TextElement.FontSizeProperty, 12.5);
         cp.SetValue(TextElement.FontWeightProperty, FontWeights.SemiBold);
@@ -357,6 +419,7 @@ public partial class OnboardingWindow : Window
         var cp = new FrameworkElementFactory(typeof(ContentPresenter));
         cp.SetValue(HorizontalAlignmentProperty, System.Windows.HorizontalAlignment.Center);
         cp.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+        cp.SetResourceReference(TextElement.FontFamilyProperty, "FontUi");
         cp.SetResourceReference(TextElement.ForegroundProperty, "BrushInk");
         cp.SetValue(TextElement.FontSizeProperty, 12.5);
         cp.SetValue(TextElement.FontWeightProperty, FontWeights.Medium);
@@ -368,6 +431,12 @@ public partial class OnboardingWindow : Window
     private void OnHeaderDrag(object sender, MouseButtonEventArgs e)
     {
         if (e.LeftButton == MouseButtonState.Pressed) DragMove();
+    }
+
+    private void OnLangChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressLang || LangCombo.SelectedItem is not ComboOption<AppLanguage> opt) return;
+        _state.LanguageSetting = opt.Value;
     }
 
     private void OnCloseClick(object sender, RoutedEventArgs e)
@@ -397,9 +466,9 @@ public partial class OnboardingWindow : Window
 
     private void OnProviderChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_suppressCombo || ProviderCombo.SelectedItem is not string name) return;
-        _state.Provider = name;
-        _state.Model = BrainLaunch.Provider(name).DefaultModel;
+        if (_suppressCombo || ProviderCombo.SelectedItem is not ComboOption<string> opt) return;
+        _state.Provider = opt.Value;
+        _state.Model = BrainLaunch.Provider(opt.Value).DefaultModel;
         KeyPasswordBox.Password = "";
         RenderPage();
     }

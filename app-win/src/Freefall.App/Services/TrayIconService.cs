@@ -17,12 +17,18 @@ public sealed class TrayIconService : IDisposable
 
     private readonly NotifyIcon _notifyIcon;
     private readonly ContextMenuStrip _menu;
+    private readonly ToolStripMenuItem _openItem;
     private readonly ToolStripMenuItem _liveItem;
+    private readonly ToolStripMenuItem _modeMenu;
     private readonly ToolStripMenuItem _dryRunItem;
     private readonly ToolStripMenuItem _backgroundItem;
     private readonly ToolStripMenuItem _driveItem;
+    private readonly ToolStripMenuItem _historyItem;
+    private readonly ToolStripMenuItem _settingsItem;
+    private readonly ToolStripMenuItem _quitItem;
     private Icon? _currentIcon;
     private bool _running;
+    private string _lastStatusLabel = "";
 
     public event Action? OnTogglePopover;
     public event Action? OnOpenSettings;
@@ -34,28 +40,28 @@ public sealed class TrayIconService : IDisposable
     public TrayIconService()
     {
         _menu = new ContextMenuStrip();
-        var openItem = new ToolStripMenuItem("Open Freefall", null, (_, _) => OnTogglePopover?.Invoke());
-        _liveItem = new ToolStripMenuItem("Live mode", null, (_, _) => OnToggleLive?.Invoke());
-        var modeMenu = new ToolStripMenuItem("Input mode");
-        _dryRunItem = new ToolStripMenuItem("Dry-run", null, (_, _) => OnSelectMode?.Invoke("dry-run"));
-        _backgroundItem = new ToolStripMenuItem("Background", null, (_, _) => OnSelectMode?.Invoke("background"));
-        _driveItem = new ToolStripMenuItem("Drive", null, (_, _) => OnSelectMode?.Invoke("drive"));
-        modeMenu.DropDownItems.AddRange([_dryRunItem, _backgroundItem, _driveItem]);
+        _openItem = new ToolStripMenuItem("", null, (_, _) => OnTogglePopover?.Invoke());
+        _liveItem = new ToolStripMenuItem("", null, (_, _) => OnToggleLive?.Invoke());
+        _modeMenu = new ToolStripMenuItem("");
+        _dryRunItem = new ToolStripMenuItem("", null, (_, _) => OnSelectMode?.Invoke("dry-run"));
+        _backgroundItem = new ToolStripMenuItem("", null, (_, _) => OnSelectMode?.Invoke("background"));
+        _driveItem = new ToolStripMenuItem("", null, (_, _) => OnSelectMode?.Invoke("drive"));
+        _modeMenu.DropDownItems.AddRange([_dryRunItem, _backgroundItem, _driveItem]);
 
-        var historyItem = new ToolStripMenuItem("History", null, (_, _) => OnOpenHistory?.Invoke());
-        var settingsItem = new ToolStripMenuItem("Settings", null, (_, _) => OnOpenSettings?.Invoke());
-        var quitItem = new ToolStripMenuItem("Quit Freefall", null, (_, _) => OnQuit?.Invoke());
+        _historyItem = new ToolStripMenuItem("", null, (_, _) => OnOpenHistory?.Invoke());
+        _settingsItem = new ToolStripMenuItem("", null, (_, _) => OnOpenSettings?.Invoke());
+        _quitItem = new ToolStripMenuItem("", null, (_, _) => OnQuit?.Invoke());
 
         _menu.Items.AddRange([
-            openItem,
+            _openItem,
             new ToolStripSeparator(),
             _liveItem,
-            modeMenu,
+            _modeMenu,
             new ToolStripSeparator(),
-            historyItem,
-            settingsItem,
+            _historyItem,
+            _settingsItem,
             new ToolStripSeparator(),
-            quitItem,
+            _quitItem,
         ]);
 
         _notifyIcon = new NotifyIcon
@@ -71,7 +77,34 @@ public sealed class TrayIconService : IDisposable
                 OnTogglePopover?.Invoke();
             }
         };
+        RefreshLocalization();
+        Loc.LanguageChanged += OnLanguageChanged;
         RefreshIcon(running: false, tooltip: "Freefall");
+    }
+
+    private void OnLanguageChanged() => RefreshLocalization();
+
+    public void RefreshLocalization()
+    {
+        _openItem.Text = Loc.T("Tray.Open");
+        _liveItem.Text = Loc.T("Tray.LiveMode");
+        _modeMenu.Text = Loc.T("Tray.InputMode");
+        _dryRunItem.Text = Loc.T("Mode.DryRun");
+        _backgroundItem.Text = Loc.T("Mode.Background");
+        _driveItem.Text = Loc.T("Mode.Drive");
+        _historyItem.Text = Loc.T("Tray.History");
+        _settingsItem.Text = Loc.T("Tray.Settings");
+        _quitItem.Text = Loc.T("Tray.Quit");
+        UpdateTooltip();
+    }
+
+    private void UpdateTooltip()
+    {
+        var tip = string.IsNullOrEmpty(_lastStatusLabel)
+            ? "Freefall"
+            : Loc.F("Tray.TooltipWithStatus", _lastStatusLabel);
+        if (tip.Length > 63) tip = tip[..63];
+        _notifyIcon.Text = tip;
     }
 
     public void RefreshState(bool running, string statusLabel, bool live, string modeWire, bool driveAllowed)
@@ -81,8 +114,11 @@ public sealed class TrayIconService : IDisposable
         _backgroundItem.Checked = modeWire == "background";
         _driveItem.Checked = modeWire == "drive";
         _driveItem.Enabled = driveAllowed;
+        _lastStatusLabel = statusLabel;
 
-        var tip = string.IsNullOrEmpty(statusLabel) ? "Freefall" : $"Freefall — {statusLabel}";
+        var tip = string.IsNullOrEmpty(statusLabel)
+            ? "Freefall"
+            : Loc.F("Tray.TooltipWithStatus", statusLabel);
         if (tip.Length > 63) tip = tip[..63];
 
         if (_running != running || _currentIcon is null)
@@ -153,6 +189,7 @@ public sealed class TrayIconService : IDisposable
 
     public void Dispose()
     {
+        Loc.LanguageChanged -= OnLanguageChanged;
         _notifyIcon.Visible = false;
         _notifyIcon.Dispose();
         _menu.Dispose();
