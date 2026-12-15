@@ -150,6 +150,8 @@ public static class StringsZhHans
         ["Settings.SpeedFast"] = "快速",
         ["Settings.ShowBuddy"] = "显示悬浮伙伴",
         ["Settings.FollowCursor"] = "空闲时跟随鼠标光标",
+        ["Settings.LaunchAtStartup"] = "开机自动启动",
+        ["Settings.LaunchAtStartupSub"] = "登录 Windows 时自动在后台启动 Freefall。",
         ["Settings.Appearance"] = "外观主题",
         ["Theme.System"] = "跟随系统",
         ["Theme.Light"] = "浅色",

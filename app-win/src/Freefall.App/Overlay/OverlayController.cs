@@ -78,6 +78,7 @@ public sealed class OverlayController : IOverlaySink, IDisposable
 
     public void Rebuild()
     {
+        Model.RefreshDockPoint();
         foreach (var w in _windows)
         {
             try { w.Close(); } catch { }

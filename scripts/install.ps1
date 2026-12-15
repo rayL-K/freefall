@@ -89,6 +89,23 @@ if ($BuildApp) {
     if (-not $dotnet) { throw ".NET 10 SDK is missing." }
     & (Join-Path $Root "app-win\scripts\build.ps1") -Config $Config
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+    $AppExe = Join-Path $Root "app-win\build\Freefall.exe"
+    if (Test-Path $AppExe) {
+        $ProgramsDir = [Environment]::GetFolderPath("Programs")
+        if ($ProgramsDir) {
+            New-Item -ItemType Directory -Path $ProgramsDir -Force | Out-Null
+            $LnkPath = Join-Path $ProgramsDir "Freefall.lnk"
+            $Wsh = New-Object -ComObject WScript.Shell
+            $Shortcut = $Wsh.CreateShortcut($LnkPath)
+            $Shortcut.TargetPath = $AppExe
+            $Shortcut.WorkingDirectory = Split-Path -Parent $AppExe
+            $Shortcut.IconLocation = "$AppExe,0"
+            $Shortcut.Description = "Freefall"
+            $Shortcut.Save()
+            Write-Host "    Start Menu shortcut: $LnkPath"
+        }
+    }
 }
 
 $sw.Stop()

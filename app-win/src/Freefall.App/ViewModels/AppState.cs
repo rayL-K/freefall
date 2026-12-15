@@ -74,6 +74,10 @@ public sealed class AppState : INotifyPropertyChanged, IDisposable
         }
         Overlay.Model.Visible = _settings.ShowBuddy;
         Overlay.Model.FollowPointer = _settings.FollowCursor;
+        if (!_settings.FollowCursor)
+        {
+            Overlay.Model.SnapToDock();
+        }
 
         _mic.OnLevel += lv => _dispatcher.BeginInvoke(() => Overlay.Model.SetMicLevel(lv));
         _mic.OnChunk += chunk =>
@@ -193,6 +197,16 @@ public sealed class AppState : INotifyPropertyChanged, IDisposable
             _settings.FollowCursor = value;
             Overlay.Model.FollowPointer = value;
             SaveSettings();
+            OnPropertyChanged();
+        }
+    }
+
+    public bool LaunchAtStartup
+    {
+        get => StartupService.IsEnabled();
+        set
+        {
+            StartupService.SetEnabled(value);
             OnPropertyChanged();
         }
     }

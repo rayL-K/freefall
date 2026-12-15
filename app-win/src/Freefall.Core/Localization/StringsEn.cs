@@ -150,6 +150,8 @@ public static class StringsEn
         ["Settings.SpeedFast"] = "Fast",
         ["Settings.ShowBuddy"] = "Show the buddy",
         ["Settings.FollowCursor"] = "Follow my cursor when idle",
+        ["Settings.LaunchAtStartup"] = "Launch at startup",
+        ["Settings.LaunchAtStartupSub"] = "Start Freefall automatically when you sign in to Windows.",
         ["Settings.Appearance"] = "Appearance",
         ["Theme.System"] = "System",
         ["Theme.Light"] = "Light",

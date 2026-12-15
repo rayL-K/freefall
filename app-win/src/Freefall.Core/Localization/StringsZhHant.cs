@@ -150,6 +150,8 @@ public static class StringsZhHant
         ["Settings.SpeedFast"] = "快速",
         ["Settings.ShowBuddy"] = "顯示懸浮夥伴",
         ["Settings.FollowCursor"] = "閒置時跟隨滑鼠游標",
+        ["Settings.LaunchAtStartup"] = "開機自動啟動",
+        ["Settings.LaunchAtStartupSub"] = "登入 Windows 時自動於背景啟動 Freefall。",
         ["Settings.Appearance"] = "外觀主題",
         ["Theme.System"] = "跟隨系統",
         ["Theme.Light"] = "淺色",

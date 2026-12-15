@@ -250,6 +250,7 @@ public partial class SettingsWindow : Window
 
         rows.Add(MakeToggleRow(Loc.T("Settings.ShowBuddy"), null, _state.ShowBuddy, v => _state.ShowBuddy = v));
         rows.Add(MakeToggleRow(Loc.T("Settings.FollowCursor"), null, _state.FollowCursor, v => _state.FollowCursor = v));
+        rows.Add(MakeToggleRow(Loc.T("Settings.LaunchAtStartup"), Loc.T("Settings.LaunchAtStartupSub"), _state.LaunchAtStartup, v => _state.LaunchAtStartup = v));
 
         var themeOptions = new ComboOption<AppThemeMode>[]
         {

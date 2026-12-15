@@ -35,7 +35,7 @@ public sealed class AppSettingsData
     public bool ShowBuddy { get; set; } = true;
 
     [JsonPropertyName("follow_cursor")]
-    public bool FollowCursor { get; set; } = true;
+    public bool FollowCursor { get; set; } = false;
 
     [JsonPropertyName("speed")]
     public double Speed { get; set; } = 0.5;

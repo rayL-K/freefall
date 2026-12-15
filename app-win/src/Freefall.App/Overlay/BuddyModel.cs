@@ -124,9 +124,10 @@ public sealed class BuddyModel
     public BuddyBubble? Bubble { get; private set; }
     public BuddyConfirm? Confirm { get; private set; }
     public double MicLevel { get; private set; }
+    public PointD DockPoint { get; private set; }
     public List<BuddyInk> Ink { get; } = [];
     public bool Visible { get; set; } = true;
-    public bool FollowPointer { get; set; } = true;
+    public bool FollowPointer { get; set; } = false;
     public double? BurstStart { get; private set; }
     public (PointD Point, double Time)? Ripple { get; private set; }
     public RectD? PillRect { get; set; }
@@ -146,8 +147,28 @@ public sealed class BuddyModel
 
     public BuddyModel()
     {
-        var p = Displays.Pointer();
-        Pose.Tip = new PointD(p.X + BuddyMetrics.RestOffsetX, p.Y + BuddyMetrics.RestOffsetY);
+        DockPoint = ComputeDockPoint();
+        Pose.Tip = DockPoint;
+    }
+
+    public static PointD ComputeDockPoint()
+    {
+        var primary = Displays.Primary();
+        var work = primary is not null
+            ? Displays.WorkAreaForPoint(primary.X + 1, primary.Y + 1)
+            : Displays.WorkAreaForPoint(0, 0);
+        var scale = primary?.Scale ?? 1.0;
+        return new PointD(work.MaxX - 52 * scale, work.MaxY - 52 * scale);
+    }
+
+    public void RefreshDockPoint() => DockPoint = ComputeDockPoint();
+
+    public void SnapToDock()
+    {
+        RefreshDockPoint();
+        Pose.Tip = DockPoint;
+        _vx = 0;
+        _vy = 0;
     }
 
     public void SetLabel(string label, string? detail = null)
@@ -292,10 +313,13 @@ public sealed class BuddyModel
                 Ripple = (f.End, t);
             }
         }
-        else if (FollowPointer && State is not (BuddyState.Working or BuddyState.Waiting))
+        else if (State is not (BuddyState.Working or BuddyState.Waiting))
         {
-            var tx = pointer.X + BuddyMetrics.RestOffsetX;
-            var ty = pointer.Y + BuddyMetrics.RestOffsetY;
+            var target = FollowPointer
+                ? new PointD(pointer.X + BuddyMetrics.RestOffsetX, pointer.Y + BuddyMetrics.RestOffsetY)
+                : DockPoint;
+            var tx = target.X;
+            var ty = target.Y;
             const double k = 120.0;
             var damp = 2.0 * Math.Sqrt(k) * 0.72;
             var ax = k * (tx - Pose.Tip.X) - damp * _vx;
