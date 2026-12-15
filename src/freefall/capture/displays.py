@@ -1,5 +1,7 @@
-"""Display enumeration and cursor position via Quartz (macOS only)."""
+"""Display enumeration and cursor position via Quartz (macOS) or Win32 (Windows)."""
 from __future__ import annotations
+
+import sys
 
 from ..types import DisplayGeometry
 
@@ -10,7 +12,105 @@ def _quartz():
     return Quartz
 
 
+def _win32_enable_dpi_awareness() -> None:
+    import ctypes
+
+    user32 = ctypes.windll.user32
+    try:
+        # DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 = -4
+        user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
+        return
+    except Exception:
+        pass
+    try:
+        # PROCESS_PER_MONITOR_DPI_AWARE = 2
+        ctypes.windll.shcore.SetProcessDpiAwareness(2)
+    except Exception:
+        pass
+
+
+def _win32_list_displays() -> list[DisplayGeometry]:
+    import ctypes
+    from ctypes import wintypes
+
+    _win32_enable_dpi_awareness()
+    user32 = ctypes.windll.user32
+    try:
+        shcore = ctypes.windll.shcore
+    except Exception:
+        shcore = None
+
+    class MONITORINFOEXW(ctypes.Structure):
+        _fields_ = [
+            ("cbSize", wintypes.DWORD),
+            ("rcMonitor", wintypes.RECT),
+            ("rcWork", wintypes.RECT),
+            ("dwFlags", wintypes.DWORD),
+            ("szDevice", wintypes.WCHAR * 32),
+        ]
+
+    MONITORENUMPROC = ctypes.WINFUNCTYPE(
+        wintypes.BOOL,
+        wintypes.HMONITOR,
+        wintypes.HDC,
+        ctypes.POINTER(wintypes.RECT),
+        wintypes.LPARAM,
+    )
+
+    out: list[DisplayGeometry] = []
+    idx = 0
+
+    def callback(hmon, _hdc, _lprect, _lparam):
+        nonlocal idx
+        idx += 1
+        info = MONITORINFOEXW()
+        info.cbSize = ctypes.sizeof(MONITORINFOEXW)
+        if not user32.GetMonitorInfoW(hmon, ctypes.byref(info)):
+            return True
+        rc = info.rcMonitor
+        dpi_x = wintypes.UINT(96)
+        dpi_y = wintypes.UINT(96)
+        if shcore is not None:
+            try:
+                # MDT_EFFECTIVE_DPI = 0
+                if shcore.GetDpiForMonitor(hmon, 0, ctypes.byref(dpi_x), ctypes.byref(dpi_y)) != 0:
+                    dpi_x.value = 96
+            except Exception:
+                dpi_x.value = 96
+        scale = max(1.0, float(dpi_x.value) / 96.0)
+        is_main = bool(info.dwFlags & 1)  # MONITORINFOF_PRIMARY
+        out.append(
+            DisplayGeometry(
+                display_id=idx,
+                x=float(rc.left),
+                y=float(rc.top),
+                width_pt=float(rc.right - rc.left),
+                height_pt=float(rc.bottom - rc.top),
+                scale=scale,
+                is_main=is_main,
+            )
+        )
+        return True
+
+    user32.EnumDisplayMonitors(None, None, MONITORENUMPROC(callback), 0)
+    out.sort(key=lambda d: (not d.is_main, d.x, d.y))
+    return out
+
+
+def _win32_cursor_position() -> tuple[float, float]:
+    import ctypes
+    from ctypes import wintypes
+
+    _win32_enable_dpi_awareness()
+    pt = wintypes.POINT()
+    if not ctypes.windll.user32.GetCursorPos(ctypes.byref(pt)):
+        return 0.0, 0.0
+    return float(pt.x), float(pt.y)
+
+
 def list_displays() -> list[DisplayGeometry]:
+    if sys.platform == "win32":
+        return _win32_list_displays()
     Q = _quartz()
     err, ids, count = Q.CGGetActiveDisplayList(16, None, None)
     if err:
@@ -39,6 +139,8 @@ def list_displays() -> list[DisplayGeometry]:
 
 
 def cursor_position() -> tuple[float, float]:
+    if sys.platform == "win32":
+        return _win32_cursor_position()
     Q = _quartz()
     p = Q.CGEventGetLocation(Q.CGEventCreate(None))
     return float(p.x), float(p.y)

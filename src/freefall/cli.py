@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import errno
 import os
 import sys
 import time
@@ -69,6 +70,24 @@ def _vendor_has_key(cfg: Config, spec: str) -> bool:
 
 # ---------------------------------------------------------------------- doctor
 def _perm_checks() -> list[tuple[str, str, str]]:
+    if sys.platform == "win32":
+        rows: list[tuple[str, str, str]] = []
+        try:
+            import mss  # noqa: F401
+
+            rows.append(("Screen Recording", "ok", "capture (mss / GDI)"))
+        except Exception as exc:
+            rows.append(("Screen Recording", f"MISSING ({exc})", "capture"))
+        rows.append(("Accessibility", "ok", "UI Automation"))
+        rows.append(("Input Monitoring", "ok", "Win32 hook / Freefall.exe"))
+        try:
+            import ctypes
+
+            count = int(ctypes.windll.winmm.waveInGetNumDevs())
+            rows.append(("Microphone", "ok" if count > 0 else "not found", "--voice"))
+        except Exception as exc:
+            rows.append(("Microphone", f"unknown ({type(exc).__name__})", "--voice"))
+        return rows
     rows = []
     try:
         import Quartz as Q
@@ -647,9 +666,10 @@ def cmd_serve(args):
     try:
         asyncio.run(serve(args.host, args.port, cfg))
     except OSError as exc:
-        if exc.errno == 48:  # EADDRINUSE on macOS
+        if exc.errno in (errno.EADDRINUSE, 48, 10048):
+            hint = f"netstat -ano | findstr :{args.port}" if sys.platform == "win32" else f"lsof -i :{args.port}"
             print(f"error: port {args.port} is already in use. Another brain may be running "
-                  f"(check with: lsof -i :{args.port}), or pass --port.", file=sys.stderr)
+                  f"(check with: {hint}), or pass --port.", file=sys.stderr)
             return 2
         raise
     except KeyboardInterrupt:

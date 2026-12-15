@@ -2,14 +2,15 @@
 
 import asyncio
 import json
+import os
 from contextlib import asynccontextmanager
 from io import BytesIO
 from tempfile import TemporaryDirectory
 
 import pytest
 from PIL import Image
-from websockets.asyncio.server import unix_serve
-from websockets.asyncio.client import unix_connect
+from websockets.asyncio.server import serve as tcp_serve, unix_serve
+from websockets.asyncio.client import connect as tcp_connect, unix_connect
 from mcp.shared.memory import create_connected_server_and_client_session
 
 from freefall.config import Config
@@ -45,6 +46,24 @@ async def until(ws, kind, **fields):
 @asynccontextmanager
 async def client(mode="dry-run"):
     hub = Hub(Config(provider="fake", decider="fake", stt="fake:search"))
+    if os.name == "nt":
+        async with tcp_serve(hub.websocket, "127.0.0.1", 0) as srv:
+            port = srv.sockets[0].getsockname()[1]
+            async with tcp_connect(f"ws://127.0.0.1:{port}/v1/session", proxy=None) as ws:
+                await send(
+                    ws,
+                    "session.create",
+                    mode=mode,
+                    modes=["dry-run", "background", "drive"],
+                )
+                await until(ws, "session.created", brain="freefall/0.2")
+                await until(ws, "computer.label.updated", label="Listening")
+                await ws.send(frame())
+                await send(ws, "media.frame.meta", seq=17, display=7)
+                s = next(iter(hub.sessions))
+                await s.ring.wait_first()
+                yield ws, s
+        return
     with TemporaryDirectory(dir="/tmp") as tmp:
         path = tmp + "/ws"
         async with (
@@ -216,6 +235,7 @@ def test_brain_rejects_browser_origins_and_bad_handshakes(monkeypatch):
 
         monkeypatch.setattr(server, "listen", capture_port)
         monkeypatch.setattr(server, "socket_path", lambda port: Path(directory) / "test.sock")
+        monkeypatch.setattr(server, "control_info_path", lambda port: Path(directory) / "control.json")
         task = asyncio.create_task(server.serve("127.0.0.1", 0, Config()))
         try:
             uri = f"ws://127.0.0.1:{await asyncio.wait_for(ready, 5)}/v1/session"
@@ -232,7 +252,7 @@ def test_brain_rejects_browser_origins_and_bad_handshakes(monkeypatch):
             task.cancel()
             await asyncio.gather(task, return_exceptions=True)
 
-    with TemporaryDirectory(dir="/tmp") as directory:
+    with TemporaryDirectory(dir="/tmp" if os.name != "nt" else None) as directory:
         asyncio.run(run())
 
 
@@ -307,6 +327,7 @@ def test_fallback_starts_capture_and_simulates(monkeypatch, tmp_path):
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr("freefall.mcp.socket_path", lambda _: "unused")
+    monkeypatch.setattr("freefall.mcp.control_info_path", lambda _: tmp_path / "unused.json")
     monkeypatch.setattr(
         "freefall.mcp.load_config", lambda: Config(provider="fake", decider="fake")
     )

@@ -13,3 +13,6 @@ build/
 dist/
 .pytest_cache/
 *.sqlite
+app-win/**/bin/
+app-win/**/obj/
+app-win/build/

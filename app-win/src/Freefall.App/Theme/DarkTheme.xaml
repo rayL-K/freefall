@@ -1,0 +1,45 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Color x:Key="ColorCanopy">#FF7246</Color>
+  <Color x:Key="ColorCanopyHi">#FF9C73</Color>
+  <Color x:Key="ColorCanopyDeep">#F0582B</Color>
+  <Color x:Key="ColorCanopySoft">#29FF7246</Color>
+  <Color x:Key="ColorSky">#7EAFFF</Color>
+  <Color x:Key="ColorHold">#FFBB2E</Color>
+  <Color x:Key="ColorHoldDeep">#E8A010</Color>
+  <Color x:Key="ColorCutaway">#FF5577</Color>
+  <Color x:Key="ColorLanded">#38C98B</Color>
+  <Color x:Key="ColorInk">#F3F4F7</Color>
+  <Color x:Key="ColorInk2">#A4A9B5</Color>
+  <Color x:Key="ColorInk3">#6D7380</Color>
+  <Color x:Key="ColorHairline">#17FFFFFF</Color>
+  <Color x:Key="ColorHairlineStrong">#29FFFFFF</Color>
+  <Color x:Key="ColorSurface">#1D1F26</Color>
+  <Color x:Key="ColorSurfaceSunken">#15171C</Color>
+  <Color x:Key="ColorSurfaceHover">#272A34</Color>
+  <Color x:Key="ColorOverlaySurface">#ED1E2028</Color>
+
+  <SolidColorBrush x:Key="BrushCanopy" Color="{StaticResource ColorCanopy}"/>
+  <SolidColorBrush x:Key="BrushCanopyHi" Color="{StaticResource ColorCanopyHi}"/>
+  <SolidColorBrush x:Key="BrushCanopyDeep" Color="{StaticResource ColorCanopyDeep}"/>
+  <SolidColorBrush x:Key="BrushCanopySoft" Color="{StaticResource ColorCanopySoft}"/>
+  <SolidColorBrush x:Key="BrushSky" Color="{StaticResource ColorSky}"/>
+  <SolidColorBrush x:Key="BrushHold" Color="{StaticResource ColorHold}"/>
+  <SolidColorBrush x:Key="BrushHoldDeep" Color="{StaticResource ColorHoldDeep}"/>
+  <SolidColorBrush x:Key="BrushCutaway" Color="{StaticResource ColorCutaway}"/>
+  <SolidColorBrush x:Key="BrushCutawaySoft" Color="#24FF5577"/>
+  <SolidColorBrush x:Key="BrushLanded" Color="{StaticResource ColorLanded}"/>
+  <SolidColorBrush x:Key="BrushInk" Color="{StaticResource ColorInk}"/>
+  <SolidColorBrush x:Key="BrushInk2" Color="{StaticResource ColorInk2}"/>
+  <SolidColorBrush x:Key="BrushInk3" Color="{StaticResource ColorInk3}"/>
+  <SolidColorBrush x:Key="BrushHairline" Color="{StaticResource ColorHairline}"/>
+  <SolidColorBrush x:Key="BrushHairlineStrong" Color="{StaticResource ColorHairlineStrong}"/>
+  <SolidColorBrush x:Key="BrushSurface" Color="{StaticResource ColorSurface}"/>
+  <SolidColorBrush x:Key="BrushSurfaceSunken" Color="{StaticResource ColorSurfaceSunken}"/>
+  <SolidColorBrush x:Key="BrushSurfaceHover" Color="{StaticResource ColorSurfaceHover}"/>
+  <SolidColorBrush x:Key="BrushOverlaySurface" Color="{StaticResource ColorOverlaySurface}"/>
+  <SolidColorBrush x:Key="BrushSidebar" Color="#181A20"/>
+  <SolidColorBrush x:Key="BrushInputFill" Color="#242731"/>
+  <SolidColorBrush x:Key="BrushPillFill" Color="#14FFFFFF"/>
+  <SolidColorBrush x:Key="BrushPillHover" Color="#24FFFFFF"/>
+</ResourceDictionary>

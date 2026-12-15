@@ -4,7 +4,9 @@ import asyncio
 import hmac
 import json
 import os
+import sys
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Literal
 
 from mcp.server.fastmcp import FastMCP
@@ -14,7 +16,7 @@ from starlette.responses import Response
 from pydantic import BaseModel, Field
 
 from ..config import load_config
-from ..server import Session, socket_path
+from ..server import Session, control_info_path, socket_path
 
 Mode = Literal["dry-run", "background", "drive"]
 
@@ -58,23 +60,47 @@ class Bridge:
             self.local = None
 
     async def call(self, op, **args):
-        path = socket_path(int(os.getenv("FREEFALL_PORT", "8765")))
-        try:
-            reader, writer = await asyncio.open_unix_connection(path, limit=16 << 20)
-        except (FileNotFoundError, ConnectionRefusedError):
-            pass
-        else:
+        port = int(os.getenv("FREEFALL_PORT", "8765"))
+        if sys.platform == "win32":
+            info_path = Path(control_info_path(port))
             try:
-                writer.write(json.dumps(dict(op=op, **args)).encode() + b"\n")
-                await writer.drain()
-                response = json.loads(await reader.readline())
-            finally:
-                writer.close()
-            if "error" in response:
-                raise ValueError(response["error"])
-            if "value" in response:
-                await self.close()
-                return response["value"]
+                info = json.loads(info_path.read_text(encoding="utf-8"))
+                host = str(info["host"])
+                ctrl_port = int(info["port"])
+                token = str(info["token"])
+                reader, writer = await asyncio.open_connection(host, ctrl_port, limit=16 << 20)
+            except (FileNotFoundError, ConnectionRefusedError, OSError, KeyError, TypeError, ValueError):
+                pass
+            else:
+                try:
+                    writer.write(json.dumps(dict(op=op, token=token, **args)).encode() + b"\n")
+                    await writer.drain()
+                    response = json.loads(await reader.readline())
+                finally:
+                    writer.close()
+                if "error" in response:
+                    raise ValueError(response["error"])
+                if "value" in response:
+                    await self.close()
+                    return response["value"]
+        else:
+            path = socket_path(port)
+            try:
+                reader, writer = await asyncio.open_unix_connection(path, limit=16 << 20)
+            except (FileNotFoundError, ConnectionRefusedError):
+                pass
+            else:
+                try:
+                    writer.write(json.dumps(dict(op=op, **args)).encode() + b"\n")
+                    await writer.drain()
+                    response = json.loads(await reader.readline())
+                finally:
+                    writer.close()
+                if "error" in response:
+                    raise ValueError(response["error"])
+                if "value" in response:
+                    await self.close()
+                    return response["value"]
         if not self.local:
             self.local = Session(load_config())
         return await self.local.call(op, **args)
